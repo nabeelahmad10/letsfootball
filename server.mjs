@@ -1,15 +1,14 @@
 import http from 'node:http';import fs from 'node:fs';import path from 'node:path';import {fileURLToPath} from 'node:url';
-import {run,load,isRunning} from './src/collect.mjs';import {buildResume} from './src/resume-build.mjs';import {TEMPLATES} from './public/resume.js';
+import {run,load,isRunning} from './src/collect.mjs';import {buildResume} from './src/resume-build.mjs';import {merge} from './src/merge.mjs';import {TEMPLATES} from './public/resume.js';
 const root=path.dirname(fileURLToPath(import.meta.url)),pub=path.join(root,'public'),PORT=+process.env.PORT||4270,EVERY=30*60e3;
 const T={'.html':'text/html; charset=utf-8','.css':'text/css','.js':'text/javascript','.json':'application/json','.webmanifest':'application/manifest+json','.svg':'image/svg+xml','.png':'image/png','.woff2':'font/woff2','.txt':'text/plain'};
 let lastRun=null,lastLocal=0,remote=null;
-// The online copy keeps checking while this computer is off. Use it when it is fresh; otherwise check from here.
-const FEED=process.env.FEED_URL??JSON.parse(fs.readFileSync(path.join(root,'config/feed.json'))).url,newest=h=>Math.max(0,...h.map(x=>Date.parse(x.lastOk)||0));
+// The online checker keeps working while this computer is off. This app fills in only the companies it could not read lately.
+const FEED=process.env.FEED_URL??JSON.parse(fs.readFileSync(path.join(root,'config/feed.json'))).url,at=h=>Date.parse(h?.lastOk)||0;
 async function refresh(){try{if(FEED){const r=await fetch(FEED,{signal:AbortSignal.timeout(2e4),cache:'no-store'});const d=r.ok&&await r.json();if(d&&Array.isArray(d.jobs)&&Array.isArray(d.health))remote=d}}catch{}
-  if(remote&&Date.now()-newest(remote.health)<3*36e5)return;
   if(Date.now()-lastLocal<EVERY-6e4||isRunning())return;lastLocal=Date.now();
-  await run({log:s=>console.log(s)}).then(()=>lastRun=new Date().toISOString()).catch(e=>console.error('collect failed',e))}
-function current(){const l=load(),h=Object.values(l.health);if(remote&&newest(remote.health)>=newest(h))return{...remote,from:'online'};return{jobs:Object.values(l.jobs).map(({src,...j})=>j),health:h,skipped:l.skipped,closed:l.closed,from:'here'}}
+  const skip=new Set((remote?.health||[]).filter(h=>Date.now()-at(h)<(h.source==='workday'?6:1.5)*36e5).map(h=>h.key));
+  await run({log:s=>console.log(s),skip}).then(()=>lastRun=new Date().toISOString()).catch(e=>console.error('collect failed',e))}
 // Makes the resume file. Details are used for this one file and never saved. Only this app's own page may ask.
 async function resume(q,s){const fail=(c,m)=>{s.statusCode=c;s.setHeader('content-type',T['.json']);s.end(JSON.stringify({error:m}))};
   if(!HOSTS.includes(q.headers.host)||q.headers.origin!=='http://'+q.headers.host||!/^application\/json\b/.test(q.headers['content-type']||''))return fail(403,'Not allowed.');
@@ -23,7 +22,7 @@ const clean=p=>({...row(Object.fromEntries(['name','email','phone','city','linke
 http.createServer((q,s)=>{
   const u=new URL(q.url,'http://x');s.setHeader('x-content-type-options','nosniff');s.setHeader('content-security-policy',"default-src 'self'; img-src 'self' data:; style-src 'self'; frame-src blob:; frame-ancestors 'none'");
   if(u.pathname==='/api/data'){s.setHeader('content-type',T['.json']);s.setHeader('cache-control','no-store');
-    return s.end(JSON.stringify({...current(),drives:JSON.parse(fs.readFileSync(path.join(root,'config/drives.json'))),checking:isRunning(),lastRun}))}
+    return s.end(JSON.stringify({...merge(load(),remote),drives:JSON.parse(fs.readFileSync(path.join(root,'config/drives.json'))),checking:isRunning(),lastRun}))}
   if(u.pathname==='/api/resume'&&q.method==='POST')return resume(q,s);
   if(q.method!=='GET'){s.statusCode=405;return s.end()}
   let f;try{f=path.join(pub,decodeURIComponent(u.pathname==='/'?'/index.html':u.pathname))}catch{s.statusCode=400;return s.end()}

@@ -54,8 +54,9 @@ function render(){const t=tab();$('#nav').replaceChildren(...Object.entries(tabs
   const v=$('#view');document.body.dataset.tab=t;if(t==='profile'){if(!v.querySelector('.profile'))showProfile();return}if(t==='resume'){if(!v.querySelector('.temps'))showResume();return}let k;const open=new Set([...v.querySelectorAll('details[open]')].map(d=>d.closest('li')?.dataset.id));if(t==='mass')k=mass();else if(t==='sources')k=sources();else if(t==='tracker'){const live=new Set(data.jobs.map(j=>j.id)),gone=j=>!live.has(j.id);k=[...section('Applied','',Object.values(applied),gone),...section('Saved','',Object.values(saved).filter(j=>!applied[j.id]),gone)];if(!k.length)k=[empty('Nothing here yet. Save a job or mark it applied and it will appear here. This list stays on this device.')]}
   else{k=split(pick(data.jobs.filter(j=>t==='all'||(t==='internships')===(j.type==='internship'))));if(!k.length)k=[empty('No jobs match these filters right now. Clear a filter, or check the Sources page to see which feeds are working.')];if(t==='all')k.push(...gone())}
   v.replaceChildren(...k.filter(Boolean));for(const d of v.querySelectorAll('details'))d.open=open.has(d.closest('li').dataset.id)}
-async function refresh(){try{const r=await fetch('api/data');if(!r.ok)throw 0;data=await r.json();data.offline=r.headers.has('x-offline');render()}catch{$('#status').textContent='Could not load jobs. Check your internet, then reload.'}}
+const online=$('meta[name=pd-online]')?.content;
+async function refresh(){try{const r=await fetch(online||'api/data');if(!r.ok)throw 0;data=await r.json();data.offline=r.headers.has('x-offline');render()}catch{$('#status').textContent='Could not load jobs. Check your internet, then reload.'}}
 for(const i of ['q','group','sort','confirmed'])$('#'+i).addEventListener('input',render);
-addEventListener('hashchange',()=>{render();scrollTo(0,0)});render();refresh();setInterval(()=>document.hidden||refresh(),60000);
+addEventListener('hashchange',()=>{render();scrollTo(0,0)});render();refresh();setInterval(()=>document.hidden||refresh(),online?3e5:6e4);
 let ask;addEventListener('beforeinstallprompt',e=>{e.preventDefault();ask=e;$('#install').hidden=false});$('#install').addEventListener('click',()=>{ask?.prompt();$('#install').hidden=true});
 navigator.serviceWorker?.register('sw.js');

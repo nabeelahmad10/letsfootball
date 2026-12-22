@@ -33,3 +33,15 @@ create function public.claim_feed(kind text) returns setof public.feed language 
 
 revoke all on function public.check_token(uuid), public.claim_feed(text) from public, anon, authenticated;
 grant execute on function public.check_token(uuid), public.claim_feed(text) to service_role;
+
+-- Timer. Replace the address if the project changes.
+create function private.ping(body jsonb) returns bigint language sql security definer set search_path = '' as $$
+  select net.http_post(url := 'https://yyzyfivnjqaqyjhkgljh.supabase.co/functions/v1/check', body := body,
+    headers := jsonb_build_object('content-type','application/json','x-check-token',(select t::text from private.token limit 1)), timeout_milliseconds := 20000) $$;
+revoke all on function private.ping(jsonb) from public, anon, authenticated;
+select private.ping('{"sync":true}');
+-- Four companies a minute covers every ordinary company in under 30 minutes. Workday goes one at a time.
+select cron.schedule('check-fast','* * * * *',$$select private.ping('{"kind":"fast"}') from generate_series(1,4)$$);
+select cron.schedule('check-workday','*/4 * * * *',$$select private.ping('{"kind":"workday"}')$$);
+select cron.schedule('sync-companies','23 21 * * *',$$select private.ping('{"sync":true}')$$);
+select cron.schedule('clean-logs','41 21 * * *',$$delete from cron.job_run_details where end_time < now() - interval '2 days'$$);
