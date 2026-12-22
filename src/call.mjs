@@ -69,9 +69,13 @@ export async function run({test}={}){if(!['TWILIO_ACCOUNT_SID','TWILIO_AUTH_TOKE
  if(!good.length)return'nothing to call about';if(!goodHour(now))return'waiting for daytime';
  const start=new Date(Math.floor((now+198e5)/864e5)*864e5-198e5).toISOString();if((await db('calls?select=id&kind=eq.new&created_at=gte.'+start)).length>=PER_DAY)return'enough calls today';
  const mine=new Set((await claim(good)).map(x=>x.job_id)),l=good.filter(j=>mine.has(j.id)).sort((a,b)=>(b.level==='confirmed')-(a.level==='confirmed'));return l.length?ring(l,'new'):'already taken'}
+// How the last call went, by Twilio's own record: length, end state and error numbers. No phone number and no spoken words are returned.
+async function last(){const sid=env('TWILIO_ACCOUNT_SID').trim(),at=p=>fetch('https://api.twilio.com/2010-04-01/Accounts/'+sid+p,{headers:{authorization:'Basic '+btoa(sid+':'+env('TWILIO_AUTH_TOKEN').trim())},signal:AbortSignal.timeout(15000)}).then(async r=>r.ok?r.json():{http:r.status,code:(await r.json().catch(()=>({}))).code});
+ const c=await at('/Calls.json?PageSize=1'),x=c.calls?.[0];if(!x)return c.http?c:{none:true};const n=await at('/Calls/'+x.sid+'/Notifications.json');
+ return{status:x.status,seconds:x.duration,answeredBy:x.answered_by,errors:n.notifications?.map(e=>({code:e.error_code,level:e.log,text:String(e.message_text||'').replace(/\+?\d{7,}/g,'#').slice(0,400)}))??n}}
 export async function call(q){const u=new URL(q.url),c=u.searchParams.get('c'),text=(x,s=200,t='text/plain')=>new Response(x,{status:s,headers:{'content-type':t}});
  try{if(!c){const t=q.headers.get('x-check-token')||'';if(q.method!=='POST'||!/^[0-9a-f-]{36}$/.test(t)||await db('rpc/check_token',{method:'POST',body:{t}})!==true)return text('Not allowed',403);
-   const b=await q.json().catch(()=>({})),r=await run({test:b.test===true});console.log(r);return text(r)}
+   const b=await q.json().catch(()=>({}));if(b.last===true)return text(JSON.stringify(await last()));const r=await run({test:b.test===true});console.log(r);return text(r)}
   // Twilio's visits. The address holds a random id that works for one hour and opens only public job details.
   if(!/^[0-9a-f-]{36}$/.test(c))return text('Not found',404);const row=(await db('calls?select=id,jobs&id=eq.'+c+'&created_at=gte.'+new Date(Date.now()-36e5).toISOString()))[0];if(!row)return text('Not found',404);
   const f=new URLSearchParams(q.method==='POST'?(await q.text()).slice(0,8000):''),g=k=>Math.min(20,Math.max(0,parseInt(u.searchParams.get(k))||0));
