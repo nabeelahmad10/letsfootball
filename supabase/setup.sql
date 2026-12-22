@@ -27,7 +27,7 @@ $$ select exists(select 1 from private.token k where k.t = check_token.t) $$;
 
 create function public.claim_feed(kind text) returns setof public.feed language sql security invoker set search_path = '' as $$
   update public.feed f set next_at = now() + interval '10 minutes'
-  where f.key = (select d.key from public.feed d where d.next_at <= now() and (d.source = 'workday') = (kind = 'workday')
+  where f.key = (select d.key from public.feed d where d.next_at <= now() and (d.source in ('workday','eightfold')) = (kind = 'workday')
                  order by d.next_at limit 1 for update skip locked)
   returning f.* $$;
 
@@ -40,7 +40,7 @@ create function private.ping(body jsonb) returns bigint language sql security de
     headers := jsonb_build_object('content-type','application/json','x-check-token',(select t::text from private.token limit 1)), timeout_milliseconds := 20000) $$;
 revoke all on function private.ping(jsonb) from public, anon, authenticated;
 select private.ping('{"sync":true}');
--- Four companies a minute covers every ordinary company in under 30 minutes. Workday goes one at a time.
+-- Four companies a minute covers every ordinary company in under 30 minutes. Workday and Eightfold sites limit visitors, so they go one at a time.
 select cron.schedule('check-fast','* * * * *',$$select private.ping('{"kind":"fast"}') from generate_series(1,4)$$);
 select cron.schedule('check-workday','*/4 * * * *',$$select private.ping('{"kind":"workday"}')$$);
 select cron.schedule('sync-companies','23 21 * * *',$$select private.ping('{"sync":true}')$$);
