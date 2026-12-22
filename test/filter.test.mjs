@@ -1,0 +1,18 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {classify,batches,minYears,inIndia} from '../src/filter.mjs';
+const j=(title,description='',o={})=>({title,description,location:'Bengaluru, India',...o});
+const yes=(x,type,level)=>{const r=classify(x);assert.equal(r.ok,true,r.reason);assert.equal(r.type,type);if(level)assert.equal(r.level,level)};
+const no=x=>assert.equal(classify(x).ok,false,JSON.stringify(classify(x)));
+test('2027 fresher is confirmed',()=>yes(j('Software Engineer','Open to 2027 batch, B.Tech CSE'),'fresher','confirmed'));
+test('Jan-May 2027 intern is confirmed',()=>yes(j('SDE Intern','January 2027 to May 2027. Students graduating in 2027.'),'internship','confirmed'));
+test('unclear intern goes to check',()=>yes(j('Software Intern','Work on Java'),'internship','check'));
+test('unclear graduate goes to check',()=>yes(j('Graduate Engineer Trainee - IT','B.Tech'),'fresher','check'));
+test('other batches rejected',()=>{no(j('Software Engineer Trainee','2025 and 2026 batch only'));no(j('SDE Intern','2028 graduates'))});
+test('batch ranges',()=>{assert.deepEqual(batches('2025-2027 batch'),[2025,2026,2027]);assert.deepEqual(batches('graduating between 2026 and 2027'),[2026,2027]);assert.deepEqual(batches('Founded in 2027 stores'),[])});
+test('experience rejected',()=>{no(j('Software Engineer','3+ years of experience'));no(j('Associate Software Engineer','1-3 years of experience'));no(j('Software Engineer','Build things'))});
+test('0-1 years accepted',()=>yes(j('Software Engineer','0-1 years of experience'),'fresher','check'));
+test('minYears ignores company age',()=>assert.equal(minYears('We are 25 years old. For 30 years we served.'),null));
+test('senior, non tech, PhD, abroad rejected',()=>{no(j('Senior Software Engineer','2027 batch'));no(j('HR Intern','2027'));no(j('Finance Intern'));no(j('PhD Research Intern, AI'));no(j('Software Intern','',{location:'London, UK'}))});
+test('summer rejected',()=>no(j('Software Engineer Intern, Summer 2027','Join us')));
+test('Indiana is not India',()=>assert.equal(inIndia('Indianapolis, Indiana'),false));
+test('underscore titles are understood',()=>{yes(j('Interim Engineering Intern_2027_SW','Computer Science'),'internship');no(j('IN_RBAI_Senior Process Engineer','0-1 years of experience'))});
+test('hardware needs checking, stale and data-ops rejected',()=>{yes(j('2027 Campus Hire_ Engineer_ HW','2027 batch'),'fresher','check');no(j('Junior Quant Researcher','',{posted:'2019-04-03'}));no(j('Associate, ML Data Operations','0-1 years of experience'))});

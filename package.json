@@ -1,0 +1,1 @@
+{"name":"placement-desk","version":"0.1.0","private":true,"type":"module","scripts":{"start":"node server.mjs","collect":"node src/collect.mjs","test":"node --test"},"engines":{"node":">=22"}}
