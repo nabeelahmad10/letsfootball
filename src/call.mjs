@@ -23,7 +23,7 @@ const intro=(j,k,n)=>`${k?'अगली जॉब।':''} ${j.company} में
 const ask=(i,n)=>i+1<n?'और डिटेल बताऊं, अगली जॉब सुनाऊं, या अभी रहने दूं?':'और डिटेल बताऊं, या अभी रहने दूं?';
 const DETAIL=[j=>say.role(j)+' '+say.skills(j),j=>say.who(j)+' '+say.date(j)];
 // Speech comes back in Hindi or English letters, so both are matched. Order matters: "samajh nahi aaya" is not a no.
-const HEAR=[['repeat',/फिर से|फिरसे|दोबारा|दुबारा|वापस बता|समझ (?:में )?नहीं|सुनाई नहीं|क्या बोल|repeat|again|dobara|phir se|samajh nahi/i],
+const HEAR=[['repeat',/हेलो|हैलो|\bhello\b|फिर से|फिरसे|दोबारा|दुबारा|वापस बता|समझ (?:में )?नहीं|सुनाई नहीं|क्या बोल|repeat|again|dobara|phir se|samajh nahi/i],
  ['bye',/रहने दो|रहने दे|छोड़|छोड|देख(?:ता|ती|ते)? ?(?:हूं|हूँ|लूं|लूँ|लेंगे)|देखूं|देखूँ|बाद में|नहीं चाहिए|मत बता|काट|रख(?:ो|ता|ते|ती)? ?(?:दो|हूं|फोन)?$|(?<!\p{L})बस(?![\p{L}\p{M}])|बाय|धन्यवाद|शुक्रिया|और कुछ नहीं|\bbye\b|later|leave it|rehne|chhod|\bno\b|thank|stop/i],
  ['next',/अगल|दूसर|नेक्स्ट|\bnext\b|agl[ai]|dusr/i],['pay',/सैलरी|सैलेरी|पैसे|पैसा|पैकेज|तनख|स्टाइपेंड|salary|package|stipend|\bpay\b|ctc/i],['apply',/अप्लाई|एप्लाई|अप्लाय|apply/i],['resume',/रिज्यू|रेज्यू|रिज़्यू|resume|\bcv\b/i],
  ['place',/कहां|कहाँ|जगह|लोकेशन|शहर|location|where|city|kahan/i],['date',/तारीख|डेट|कब|लास्ट|date|deadline|when|\bkab\b/i],['skills',/स्किल|क्या आना|रिक्वायरमेंट|skill|requirement/i],['who',/एलिजिब|योग्य|बैच|सीजीपीए|eligib|batch|cgpa|criteria/i],['role',/क्या काम|काम क्या|रोल|role|kaam/i],
@@ -31,13 +31,15 @@ const HEAR=[['repeat',/फिर से|फिरसे|दोबारा|द�
 // The same Hindi letter can be typed two ways; both sides are put in one form first.
 const EARS=HEAR.map(([k,re])=>[k,new RegExp(re.source.normalize('NFC'),'iu')]);
 export const understand=(t,digit)=>digit?({1:'more',2:'next',3:'bye',9:'repeat'})[digit]||'':EARS.find(([,re])=>re.test(String(t||'').normalize('NFC')))?.[0]||'';
-const xml=(...x)=>`<?xml version="1.0" encoding="UTF-8"?><Response>${x.join('')}</Response>`,talk=t=>`<Say ${VOICE}>${esc(t.replace(/\s+/g,' ').trim())}</Say>`;
+const xml=(...x)=>`<?xml version="1.0" encoding="UTF-8"?><Response>${x.join('')}</Response>`,talk=(t,v=VOICE)=>`<Say ${v}>${esc(t.replace(/\s+/g,' ').trim())}</Say>`;
 const HINTS='और डिटेल बताओ, अभी रहने दो, मैं देखता हूँ, अगली जॉब, फिर से बोलो, सैलरी, लोकेशन, स्किल्स, रिज्यूमे';
 // One turn of the call. i: which job, d: how much detail was given, n: turn, m: turns not understood in a row.
 export function turn(call,url,heard,digit,{i=0,d=0,n=0,m=0}={}){
- const L=call.jobs,go=(t,o={})=>{const q={i,d,m:0,...o},u=url+'&'+new URLSearchParams({i:q.i,d:q.d,n:n+1,m:q.m});return xml(`<Gather input="speech dtmf" numDigits="1" language="hi-IN" speechTimeout="auto" timeout="6" actionOnEmptyResult="true" method="POST" hints="${esc(HINTS)}" action="${esc(u)}">${talk(t)}</Gather>`,talk('ठीक है सर, बाद में बात करते हैं।'),'<Hangup/>')};
+ const L=call.jobs,go=(t,o={})=>{const q={i,d,m:0,...o},u=url+'&'+new URLSearchParams({i:q.i,d:q.d,n:n+1,m:q.m});return xml(o.first||'',`<Gather input="speech dtmf" numDigits="1" language="hi-IN" speechTimeout="auto" timeout="6" actionOnEmptyResult="true" method="POST" hints="${esc(HINTS)}" action="${esc(u)}">${talk(t)}</Gather>`,talk('ठीक है सर, बाद में बात करते हैं।'),'<Hangup/>')};
  const end=t=>xml(talk(t),'<Hangup/>'),j=L[i=Math.min(Math.max(i|0,0),L.length-1)];
- if(!n)return go(`नमस्ते सर, मैं Foothold से बोल रही हूं। ${call.total>1?`आपके लिए ${call.total} नई जॉब आई हैं।`:'आपके लिए एक नई जॉब आई है।'} ${intro(j,0)} ${ask(i,L.length)}`);
+ // The opening is said before listening starts. Otherwise the "hello" people say on picking up cuts it off at once.
+ // A test call says the first line in a second voice, so a silent voice can be told from a silent line.
+ if(!n)return go(ask(i,L.length),{first:talk(`नमस्ते सर, मैं Foothold से बोल रही हूं। ${call.total>1?`आपके लिए ${call.total} नई जॉब आई हैं।`:'आपके लिए एक नई जॉब आई है।'}`,call.test?'voice="Polly.Aditi" language="hi-IN"':VOICE)+talk(intro(j,0))});
  const w=understand(heard,digit);
  if(w==='bye')return end('अच्छा ठीक है सर। जॉब आपके ऐप में है, जब मन करे देख लीजिएगा। नमस्ते।');
  // Twilio's trial ends a call after ten steps, so the agent says goodbye itself before that.
@@ -55,7 +57,7 @@ export const goodHour=t=>{const h=ist(t).getUTCHours();return h>=9&&h<21};
 const slim=j=>({company:j.company,title:j.title,location:j.location,type:j.type,level:j.level,skills:j.skills,posted:j.posted,deadline:j.deadline,cgpa:j.cgpa,notes:j.notes,group:j.group});
 const all=async()=>(await db('feed?select=jobs')).flatMap(r=>Object.values(r.jobs));
 async function ring(jobs,kind){const [sid,key,from,to]=['TWILIO_ACCOUNT_SID','TWILIO_AUTH_TOKEN','TWILIO_FROM','MY_PHONE'].map(k=>env(k)?.replace(/[\s-]/g,''));
- const call=(await db('calls',{method:'POST',prefer:'return=representation',body:{kind,jobs:{jobs:jobs.slice(0,3).map(slim),total:jobs.length},status:'starting'}}))[0],url=env('SUPABASE_URL')+'/functions/v1/call?c='+call.id;
+ const call=(await db('calls',{method:'POST',prefer:'return=representation',body:{kind,jobs:{jobs:jobs.slice(0,3).map(slim),total:jobs.length,test:kind==='test'},status:'starting'}}))[0],url=env('SUPABASE_URL')+'/functions/v1/call?c='+call.id;
  const post=async o=>{const r=await fetch(`https://api.twilio.com/2010-04-01/Accounts/${sid}/Calls.json`,{method:'POST',headers:{authorization:'Basic '+btoa(sid+':'+key),'content-type':'application/x-www-form-urlencoded'},body:new URLSearchParams({To:to,From:from,StatusCallback:url+'&status=1',...o}),signal:AbortSignal.timeout(15000)});return{ok:r.ok,http:r.status,b:await r.json().catch(()=>({}))}};
  let r=await post({Url:url});
  // Some trial accounts refuse an outside address for the first step but accept the same words sent directly.
@@ -73,12 +75,14 @@ export async function run({test}={}){if(!['TWILIO_ACCOUNT_SID','TWILIO_AUTH_TOKE
 async function last(){const sid=env('TWILIO_ACCOUNT_SID').trim(),at=p=>fetch('https://api.twilio.com/2010-04-01/Accounts/'+sid+p,{headers:{authorization:'Basic '+btoa(sid+':'+env('TWILIO_AUTH_TOKEN').trim())},signal:AbortSignal.timeout(15000)}).then(async r=>r.ok?r.json():{http:r.status,code:(await r.json().catch(()=>({}))).code});
  const c=await at('/Calls.json?PageSize=1'),x=c.calls?.[0];if(!x)return c.http?c:{none:true};const n=await at('/Calls/'+x.sid+'/Notifications.json');
  return{status:x.status,seconds:x.duration,answeredBy:x.answered_by,errors:n.notifications?.map(e=>({code:e.error_code,level:e.log,text:String(e.message_text||'').replace(/\+?\d{7,}/g,'#').slice(0,400)}))??n}}
-export async function call(q){const u=new URL(q.url),c=u.searchParams.get('c'),text=(x,s=200,t='text/plain')=>new Response(x,{status:s,headers:{'content-type':t}});
+export async function call(q){const u=new URL(q.url),c=u.searchParams.get('c'),text=(x,s=200,t='text/plain')=>new Response(x,{status:s,headers:{'content-type':t+'; charset=utf-8'}});
  try{if(!c){const t=q.headers.get('x-check-token')||'';if(q.method!=='POST'||!/^[0-9a-f-]{36}$/.test(t)||await db('rpc/check_token',{method:'POST',body:{t}})!==true)return text('Not allowed',403);
    const b=await q.json().catch(()=>({}));if(b.last===true)return text(JSON.stringify(await last()));const r=await run({test:b.test===true});console.log(r);return text(r)}
   // Twilio's visits. The address holds a random id that works for one hour and opens only public job details.
   if(!/^[0-9a-f-]{36}$/.test(c))return text('Not found',404);const row=(await db('calls?select=id,jobs&id=eq.'+c+'&created_at=gte.'+new Date(Date.now()-36e5).toISOString()))[0];if(!row)return text('Not found',404);
   const f=new URLSearchParams(q.method==='POST'?(await q.text()).slice(0,8000):''),g=k=>Math.min(20,Math.max(0,parseInt(u.searchParams.get(k))||0));
   if(u.searchParams.get('status')){const s=f.get('CallStatus')||'';if(/^[a-z-]{4,12}$/.test(s))await db('calls?id=eq.'+c,{method:'PATCH',body:{status:s}});return text('ok')}
-  return text(turn(row.jobs,env('SUPABASE_URL')+'/functions/v1/call?c='+c,f.get('SpeechResult')||'',f.get('Digits')||'',{i:g('i'),d:g('d'),n:g('n'),m:g('m')}),200,'text/xml')
+  // Only the meaning is logged, never the words.
+  const heard=f.get('SpeechResult')||'';if(g('n'))console.log('turn',g('n'),heard?understand(heard)||'unclear':f.get('Digits')?'key':'silence');
+  return text(turn(row.jobs,env('SUPABASE_URL')+'/functions/v1/call?c='+c,heard,f.get('Digits')||'',{i:g('i'),d:g('d'),n:g('n'),m:g('m')}),200,'text/xml')
  }catch(e){console.error(e.message);return c?text(xml(talk('माफ़ कीजिए सर, कुछ दिक्कत आ गई। जॉब आपके ऐप में है। नमस्ते।'),'<Hangup/>'),200,'text/xml'):text('Something went wrong',500)}}
