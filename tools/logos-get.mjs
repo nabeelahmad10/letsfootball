@@ -1,0 +1,13 @@
+// Collects each company's own site icon into a working folder: node tools/logos-get.mjs <folder>. Then run logos-make.mjs.
+// Falls back to Google's icon service, which serves the same official site icon. Sites that refuse are left alone.
+import fs from 'node:fs';import path from 'node:path';const out=process.argv[2],D=JSON.parse(fs.readFileSync('config/domains.json')),L=Object.entries(D),slug=n=>n.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+const get=async(u,t=9000)=>{const r=await fetch(u,{redirect:'follow',signal:AbortSignal.timeout(t),headers:{'user-agent':'Mozilla/5.0 (compatible; icon reader)',accept:'*/*'}});if(!r.ok)throw Error(r.status);return r};
+const kind=b=>b[0]===0x89&&b[1]===0x50?'png':b[0]===0xff&&b[1]===0xd8?'jpg':b[0]===0&&b[1]===0&&b[2]===1?'ico':b.subarray(0,4).toString()==='RIFF'?'webp':/<svg/i.test(b.subarray(0,1500).toString())?'svg':'';
+const size=(b,k)=>k==='png'?b.readUInt32BE(16):k==='svg'?500:k==='ico'?Math.max(...Array.from({length:b.readUInt16LE(4)},(_,i)=>b[6+i*16]||256)):100;
+async function one([name,dom]){const c=[];let page='https://www.'+dom+'/';if(dom.split('.').length>2||/^home\./.test(dom))page='https://'+dom+'/';
+ for(const u of [page,'https://'+dom+'/'])try{const r=await get(u),h=(await r.text()).slice(0,6e5);for(const m of h.matchAll(/<link\b[^>]*>/gi)){const rel=/rel=["']?([^"'>]+)/i.exec(m[0])?.[1]||'',href=/href=["']?([^"'\s>]+)/i.exec(m[0])?.[1];if(href&&/icon/i.test(rel)&&!/mask/i.test(rel))try{c.push([new URL(href.replace(/&amp;/g,'&'),r.url).href,/apple/i.test(rel)?'touch':'icon'])}catch{}}c.push([new URL('/apple-touch-icon.png',r.url).href,'touch']);break}catch{}
+ c.push(['https://www.google.com/s2/favicons?sz=128&domain='+dom,'google']);const got=[];
+ await Promise.all([...new Map(c.map(x=>[x[0],x])).values()].slice(0,12).map(async([u,w])=>{try{if(!/^https:/.test(u))return;const b=Buffer.from(await(await get(u)).arrayBuffer()),k=kind(b);if(k&&b.length<4e5)got.push({w,k,s:size(b,k),b,u})}catch{}}));
+ // Touch icons are made to be shown as app tiles, so they come first when they are big enough.
+ got.sort((a,b)=>(b.w==='touch'&&b.s>=96)-(a.w==='touch'&&a.s>=96)||b.s-a.s);got.slice(0,3).forEach((g,i)=>fs.writeFileSync(path.join(out,slug(name)+'~'+i+'.'+g.k),g.b));return name+': '+(got.slice(0,3).map(g=>g.w+' '+g.k+' '+g.s).join(', ')||'NONE')}
+const res=[];let i=0;await Promise.all(Array.from({length:24},async()=>{while(i<L.length)res.push(await one(L[i++]))}));fs.writeFileSync(path.join(out,'list.txt'),res.sort().join('\n'));console.log(res.filter(r=>/NONE/.test(r)||!/ (9[6-9]|1\d\d|[2-9]\d\d)(,|$)/.test(r)).join('\n'),'\ntotal',res.length);process.exit()

@@ -1,0 +1,2 @@
+import test from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs';import {logo} from '../public/logos.js';
+test('every company we follow has its own logo file',()=>{const names=[...JSON.parse(fs.readFileSync('config/companies.json')).map(c=>c.name),...JSON.parse(fs.readFileSync('config/drives.json')).drives.map(d=>d.company)];assert.deepEqual(names.filter(n=>!logo(n)||!fs.existsSync('public/'+logo(n))),[])});
