@@ -87,3 +87,16 @@ begin
 end $$;
 revoke all on function public.refresh_due() from public, anon, authenticated;
 grant execute on function public.refresh_due() to service_role;
+
+-- Phone agent. The phone number and Twilio keys are function secrets (TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, TWILIO_FROM, MY_PHONE), never stored here.
+create table public.called(job_id text primary key, at timestamptz not null default now());
+create table public.calls(id uuid primary key default gen_random_uuid(), kind text not null, jobs jsonb not null, status text not null, created_at timestamptz not null default now());
+alter table public.called enable row level security;
+alter table public.calls enable row level security;
+revoke all on public.called, public.calls from public, anon, authenticated;
+grant select, insert, update, delete on public.called, public.calls to service_role;
+create function private.ping_call(body jsonb) returns bigint language sql security definer set search_path = '' as $$
+  select net.http_post(url := 'https://yyzyfivnjqaqyjhkgljh.supabase.co/functions/v1/call', body := body,
+    headers := jsonb_build_object('content-type','application/json','x-check-token',(select t::text from private.token limit 1)), timeout_milliseconds := 30000) $$;
+revoke all on function private.ping_call(jsonb) from public, anon, authenticated;
+select cron.schedule('call-new-jobs','*/5 * * * *',$$select private.ping_call('{}')$$);

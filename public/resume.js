@@ -24,16 +24,7 @@ export function tips(p){const t=[],b=[...p.experience,...p.projects].flatMap(x=>
   if(b.some(x=>/^(i |my |we )/i.test(x)))t.push('Start points with an action, such as "Built" or "Improved", not "I".');
   if(b.some(x=>x.length>220))t.push('Some points are long. Keep each one to 2 lines.');
   if(p.skills.length<4)t.push('Tick at least 4 skills.');return t}
-// Which resume to send for a job. Deedy and Awesome CV are never suggested here, because these are all online portals.
-export function recommend(j,p){
-  const t=(j.title||'').replace(/_/g,' ').replace(/\bEngr\b/gi,'Engineer'),mgmt=/management train|graduate management/i.test(t),plain=!/analyst|consult|manage|business|strategy|operations/i.test(t);
-  // A vague title such as "Intern" counts as coding when the listing itself asks for several technical skills.
-  const code=!mgmt&&(plain&&(j.skills||[]).length>=3||/software|developer|\bsde\b|\bswe\b|engineer|devops|full[- ]?stack|back[- ]?end|front[- ]?end/i.test(t)),quant=/quant|trading|algorithm/i.test(t);
-  const wins=lines(p?.achievements).length>0||!!p?.coding;
-  if(!code&&!quant&&/analyst|consult|product manage|business|management|strategy|operations/i.test(t))return{key:'harvard',why:'This is an analyst, consulting or business style role, where a formal resume fits best.'};
-  if(!code&&!quant&&j.group==='finance')return{key:'harvard',why:'This is a finance company and the role is not clearly a coding one, so the formal format is safer.'};
-  if((code||quant)&&wins)return{key:'algo',why:'This is a coding role and you have contests or coding profiles to show. This template gives them their own section.'};
-  return{key:'jake',why:code?'This is a coding role on an online portal. This plain single column format is the safest choice.':'This plain single column format is the safest choice for an online portal.'}}
+export {recommend} from './advice.js';
 // Asks the app's own server to fill the original template. The last few results are kept until the page closes.
 const made=new Map();
 export function makeResume(p,key,step){const id=key+JSON.stringify({...p,template:0}),old=made.get(id);if(old)return old;
