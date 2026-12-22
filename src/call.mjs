@@ -18,6 +18,12 @@ const say={
  role:j=>{const r=ROLE.find(([re])=>re.test(j.title));return`रोल का नाम है ${title(j)}। ${j.type==='internship'?'ये इंटर्नशिप है।':'ये फ्रेशर जॉब है।'}${r?` ऐसे रोल में आम तौर पर ${r[1]} काम होता है।`:''}`},
  resume:j=>`मेरे हिसाब से इसमें ${resume(j)} वाला रिज्यूमे लगाना सही रहेगा।`,
  pay:()=>'सैलरी मेरे पास नहीं है। कंपनी के पेज पर देखनी पड़ेगी।',
+ type:j=>j.type==='internship'?'ये इंटर्नशिप है सर, फुल टाइम जॉब नहीं।'+(j.notes?.includes('Internship dates not stated')?' इसकी तारीखें कंपनी ने नहीं लिखी हैं।':''):'ये फुल टाइम फ्रेशर जॉब है सर, इंटर्नशिप नहीं।',
+ long:j=>j.type==='internship'?'कितने महीने की है, ये जानकारी मेरे पास नहीं है। कंपनी के पेज पर देखनी पड़ेगी।':'ये इंटर्नशिप नहीं, फुल टाइम जॉब है सर।',
+ home:j=>(/remote|work from home/i.test(j.location)?'लिस्टिंग में रिमोट लिखा है। ':'घर से काम होगा या ऑफिस से, ये मेरे पास नहीं है। ')+say.place(j),
+ company:j=>`कंपनी का नाम ${j.company} है। रोल है ${title(j)}।`,
+ exp:()=>'हमारी लिस्ट में सिर्फ़ इंटर्नशिप और फ्रेशर जॉब आती हैं सर। ये भी वही है।',
+ other:()=>'इसकी जानकारी मेरे पास नहीं है सर। कंपनी के पेज पर मिल जाएगी। मैं स्किल्स, जगह, तारीख, और इंटर्नशिप है या फुल टाइम, ये बता सकती हूं।',
  apply:()=>'अप्लाई आप ख़ुद कीजिएगा सर। ये जॉब आपके Foothold ऐप में है, वहीं से हो जाएगा।'};
 const intro=(j,k,n)=>`${k?'अगली जॉब।':''} ${j.company} में ${title(j)} की ${j.type==='internship'?'इंटर्नशिप':'फ्रेशर जॉब'} आई है${cities(j)?', '+cities(j)+' में':''}। ${j.skills?.length?`इसमें ${j.skills.slice(0,4).join(', ')} मांगा है।`:''} ${say.resume(j)}`;
 const ask=(i,n)=>i+1<n?'और डिटेल बताऊं, अगली जॉब सुनाऊं, या अभी रहने दूं?':'और डिटेल बताऊं, या अभी रहने दूं?';
@@ -25,26 +31,28 @@ const DETAIL=[j=>say.role(j)+' '+say.skills(j),j=>say.who(j)+' '+say.date(j)];
 // Speech comes back in Hindi or English letters, so both are matched. Order matters: "samajh nahi aaya" is not a no.
 const HEAR=[['repeat',/हेलो|हैलो|\bhello\b|फिर से|फिरसे|दोबारा|दुबारा|वापस बता|समझ (?:में )?नहीं|सुनाई नहीं|क्या बोल|repeat|again|dobara|phir se|samajh nahi/i],
  ['bye',/रहने दो|रहने दे|छोड़|छोड|देख(?:ता|ती|ते)? ?(?:हूं|हूँ|लूं|लूँ|लेंगे)|देखूं|देखूँ|बाद में|नहीं चाहिए|मत बता|काट|रख(?:ो|ता|ते|ती)? ?(?:दो|हूं|फोन)?$|(?<!\p{L})बस(?![\p{L}\p{M}])|बाय|धन्यवाद|शुक्रिया|और कुछ नहीं|\bbye\b|later|leave it|rehne|chhod|\bno\b|thank|stop/i],
- ['next',/अगल|दूसर|नेक्स्ट|\bnext\b|agl[ai]|dusr/i],['pay',/सैलरी|सैलेरी|पैसे|पैसा|पैकेज|तनख|स्टाइपेंड|salary|package|stipend|\bpay\b|ctc/i],['apply',/अप्लाई|एप्लाई|अप्लाय|apply/i],['resume',/रिज्यू|रेज्यू|रिज़्यू|resume|\bcv\b/i],
- ['place',/कहां|कहाँ|जगह|लोकेशन|शहर|location|where|city|kahan/i],['date',/तारीख|डेट|कब|लास्ट|date|deadline|when|\bkab\b/i],['skills',/स्किल|क्या आना|रिक्वायरमेंट|skill|requirement/i],['who',/एलिजिब|योग्य|बैच|सीजीपीए|eligib|batch|cgpa|criteria/i],['role',/क्या काम|काम क्या|रोल|role|kaam/i],
- ['more',/डिटेल|डीटेल|और बता|बताओ|बताइए|बताइये|बता दो|हां|हाँ|(?<!\p{L})जी(?![\p{L}\p{M}])|ज़रूर|detail|more|tell|\byes\b|\bhaan?\b|batao/i],['bye',/नहीं|ना$|ठीक है|ओके|\bok(?:ay)?\b|nahi|theek/i]];
+ ['next',/अगल|दूसर|नेक्स्ट|\bnext\b|agl[ai]|dusr/i],['other',/इंटरव्यू|राउंड|प्रोसेस|एग्ज़?ाम|टेस्ट कब|बॉन्ड|बांड|वैकेंसी|सीट|interview|round|process|exam|\bbond\b|vacanc|seats?\b/i],
+ ['long',/कितने (?:महीने|दिन|हफ्ते|साल)|कितना लंबा|ड्यूरेशन|duration|how long|kitne (?:mahine|din)/i],['home',/वर्क फ्रॉम|वर्क फ्रोम|घर से|घर बैठे|रिमोट|हाइब्रिड|ऑफिस|work from|remote|hybrid|office/i],
+ ['pay',/सैलरी|सैलेरी|पैसे|पैसा|पैकेज|तनख|स्टाइपेंड|salary|package|stipend|\bpay\b|ctc/i],['apply',/अप्लाई|एप्लाई|अप्लाय|apply/i],['resume',/रिज्यू|रेज्यू|रिज़्यू|resume|\bcv\b/i],
+ ['place',/कहां|कहाँ|जगह|लोकेशन|शहर|location|where|city|kahan/i],['date',/तारीख|डेट|कब|लास्ट|date|deadline|when|\bkab\b/i],['skills',/स्किल|क्या आना|रिक्वायरमेंट|skill|requirement/i],['who',/एलिजिब|योग्य|बैच|सीजीपीए|eligib|batch|cgpa|criteria/i],['exp',/एक्सपीरियंस|एक्सपीरिएंस|अनुभव|experience/i],
+ ['type',/इ(?:ं|न्)टर्?न|इ(?:ं|न्)टर्?शिप|इ(?:ं|न्)टर्नल|फ[ुू]ल[ -]?ट[ाै][इय]म|पार्ट[ -]?ट[ाै][इय]म|परमानेंट|पर्मानेंट|नौकरी है|फ्रेशर|intern|full[ -]?time|part[ -]?time|permanent|fresher|type/i],['company',/कंपनी|कम्पनी|company/i],['role',/क्या काम|काम क्या|रोल|role|kaam/i],
+ ['more',/डिटेल|डीटेल|और बता|बताओ|बताइए|बताइये|बता दो|हां|हाँ|(?<!\p{L})जी(?![\p{L}\p{M}])|ज़रूर|detail|more|tell|\byes\b|\bhaan?\b|batao/i],['other',/क्या|कैसे|कैसा|कैसी|कितन|कौन|क्यों|\b(?:what|how|which|why|who|kya|kaise|kitn\w)\b/i],['bye',/नहीं|ना$|ठीक है|ओके|\bok(?:ay)?\b|nahi|theek/i]];
 // The same Hindi letter can be typed two ways; both sides are put in one form first.
 const EARS=HEAR.map(([k,re])=>[k,new RegExp(re.source.normalize('NFC'),'iu')]);
 export const understand=(t,digit)=>digit?({1:'more',2:'next',3:'bye',9:'repeat'})[digit]||'':EARS.find(([,re])=>re.test(String(t||'').normalize('NFC')))?.[0]||'';
 const xml=(...x)=>`<?xml version="1.0" encoding="UTF-8"?><Response>${x.join('')}</Response>`,talk=(t,v=VOICE)=>`<Say ${v}>${esc(t.replace(/\s+/g,' ').trim())}</Say>`;
-const HINTS='और डिटेल बताओ, अभी रहने दो, मैं देखता हूँ, अगली जॉब, फिर से बोलो, सैलरी, लोकेशन, स्किल्स, रिज्यूमे';
+const HINTS='इंटर्नशिप है या फुल टाइम है, फुल टाइम, इंटर्नशिप, कितने महीने की है, वर्क फ्रॉम होम, और डिटेल बताओ, अभी रहने दो, मैं देखता हूँ, अगली जॉब, फिर से बोलो, सैलरी, लोकेशन, स्किल्स, रिज्यूमे';
 // One turn of the call. i: which job, d: how much detail was given, n: turn, m: turns not understood in a row.
 export function turn(call,url,heard,digit,{i=0,d=0,n=0,m=0}={}){
  const L=call.jobs,go=(t,o={})=>{const q={i,d,m:0,...o},u=url+'&'+new URLSearchParams({i:q.i,d:q.d,n:n+1,m:q.m});return xml(o.first||'',`<Gather input="speech dtmf" numDigits="1" language="hi-IN" speechTimeout="auto" timeout="6" actionOnEmptyResult="true" method="POST" hints="${esc(HINTS)}" action="${esc(u)}">${talk(t)}</Gather>`,talk('ठीक है सर, बाद में बात करते हैं।'),'<Hangup/>')};
  const end=t=>xml(talk(t),'<Hangup/>'),j=L[i=Math.min(Math.max(i|0,0),L.length-1)];
  // The opening is said before listening starts. Otherwise the "hello" people say on picking up cuts it off at once.
- // A test call says the first line in a second voice, so a silent voice can be told from a silent line.
- if(!n)return go(ask(i,L.length),{first:talk(`नमस्ते सर, मैं Foothold से बोल रही हूं। ${call.total>1?`आपके लिए ${call.total} नई जॉब आई हैं।`:'आपके लिए एक नई जॉब आई है।'}`,call.test?'voice="Polly.Aditi" language="hi-IN"':VOICE)+talk(intro(j,0))});
+ if(!n)return go(ask(i,L.length),{first:talk(`नमस्ते सर, मैं Foothold से बोल रही हूं। ${call.total>1?`आपके लिए ${call.total} नई जॉब आई हैं।`:'आपके लिए एक नई जॉब आई है।'}`,VOICE)+talk(intro(j,0))});
  const w=understand(heard,digit);
  if(w==='bye')return end('अच्छा ठीक है सर। जॉब आपके ऐप में है, जब मन करे देख लीजिएगा। नमस्ते।');
  // Twilio's trial ends a call after ten steps, so the agent says goodbye itself before that.
  if(n>=8)return end((say[w]?say[w](j)+' ':'')+'बाकी सब आपके Foothold ऐप में है सर। नमस्ते।');
- if(!w)return m>=1?end('माफ़ कीजिए सर, आवाज़ साफ़ नहीं आ रही। जॉब आपके ऐप में है। नमस्ते।'):go('माफ़ कीजिए, समझ नहीं आया। डिटेल सुननी हो तो बोलिए, डिटेल बताओ। नहीं तो बोलिए, रहने दो।',{m:m+1});
+ if(!w)return m>=1?end('माफ़ कीजिए सर, आवाज़ साफ़ नहीं आ रही। जॉब आपके ऐप में है। नमस्ते।'):go('माफ़ कीजिए सर, ये मैं समझ नहीं पाई। आप स्किल्स, जगह, तारीख, या इंटर्नशिप है या फुल टाइम, ये पूछ सकते हैं। नहीं तो बोलिए, रहने दो।',{m:m+1});
  if(w==='repeat')return go(intro(j,0)+' '+ask(i,L.length));
  if(w==='next')return i+1<L.length?go(intro(L[i+1],1)+' '+ask(i+1,L.length),{i:i+1,d:0}):go('इसके बाद कोई नई जॉब नहीं है सर। इसी की और डिटेल बताऊं, या रहने दूं?');
  if(w==='more')return d<DETAIL.length?go(DETAIL[d](j)+(d+1<DETAIL.length?' और बताऊं?':' बस इतना ही लिखा है। कुछ और पूछना है?'),{d:d+1}):go('इससे ज़्यादा कंपनी ने नहीं लिखा है सर। कुछ और पूछना है, या रहने दूं?');
@@ -57,7 +65,7 @@ export const goodHour=t=>{const h=ist(t).getUTCHours();return h>=9&&h<21};
 const slim=j=>({company:j.company,title:j.title,location:j.location,type:j.type,level:j.level,skills:j.skills,posted:j.posted,deadline:j.deadline,cgpa:j.cgpa,notes:j.notes,group:j.group});
 const all=async()=>(await db('feed?select=jobs')).flatMap(r=>Object.values(r.jobs));
 async function ring(jobs,kind){const [sid,key,from,to]=['TWILIO_ACCOUNT_SID','TWILIO_AUTH_TOKEN','TWILIO_FROM','MY_PHONE'].map(k=>env(k)?.replace(/[\s-]/g,''));
- const call=(await db('calls',{method:'POST',prefer:'return=representation',body:{kind,jobs:{jobs:jobs.slice(0,3).map(slim),total:jobs.length,test:kind==='test'},status:'starting'}}))[0],url=env('SUPABASE_URL')+'/functions/v1/call?c='+call.id;
+ const call=(await db('calls',{method:'POST',prefer:'return=representation',body:{kind,jobs:{jobs:jobs.slice(0,3).map(slim),total:jobs.length},status:'starting'}}))[0],url=env('SUPABASE_URL')+'/functions/v1/call?c='+call.id;
  const post=async o=>{const r=await fetch(`https://api.twilio.com/2010-04-01/Accounts/${sid}/Calls.json`,{method:'POST',headers:{authorization:'Basic '+btoa(sid+':'+key),'content-type':'application/x-www-form-urlencoded'},body:new URLSearchParams({To:to,From:from,StatusCallback:url+'&status=1',...o}),signal:AbortSignal.timeout(15000)});return{ok:r.ok,http:r.status,b:await r.json().catch(()=>({}))}};
  let r=await post({Url:url});
  // Some trial accounts refuse an outside address for the first step but accept the same words sent directly.
@@ -73,8 +81,9 @@ export async function run({test}={}){if(!['TWILIO_ACCOUNT_SID','TWILIO_AUTH_TOKE
  const mine=new Set((await claim(good)).map(x=>x.job_id)),l=good.filter(j=>mine.has(j.id)).sort((a,b)=>(b.level==='confirmed')-(a.level==='confirmed'));return l.length?ring(l,'new'):'already taken'}
 // How the last call went, by Twilio's own record: length, end state and error numbers. No phone number and no spoken words are returned.
 async function last(){const sid=env('TWILIO_ACCOUNT_SID').trim(),at=p=>fetch('https://api.twilio.com/2010-04-01/Accounts/'+sid+p,{headers:{authorization:'Basic '+btoa(sid+':'+env('TWILIO_AUTH_TOKEN').trim())},signal:AbortSignal.timeout(15000)}).then(async r=>r.ok?r.json():{http:r.status,code:(await r.json().catch(()=>({}))).code});
- const c=await at('/Calls.json?PageSize=1'),x=c.calls?.[0];if(!x)return c.http?c:{none:true};const n=await at('/Calls/'+x.sid+'/Notifications.json');
- return{status:x.status,seconds:x.duration,answeredBy:x.answered_by,errors:n.notifications?.map(e=>({code:e.error_code,level:e.log,text:String(e.message_text||'').replace(/\+?\d{7,}/g,'#').slice(0,400)}))??n}}
+ const [c,a]=await Promise.all([at('/Calls.json?PageSize=200'),at('.json')]),x=c.calls?.[0];if(!x)return c.http?c:{none:true};const n=await at('/Calls/'+x.sid+'/Notifications.json');
+ const secs=c.calls.map(y=>+y.duration||0);
+ return{calls:secs.length,totalSeconds:secs.reduce((p,y)=>p+y,0),wholeMinutes:secs.reduce((p,y)=>p+Math.ceil(y/60),0),lengths:secs,opened:a.date_created,account:a.type,status:x.status,seconds:x.duration,answeredBy:x.answered_by,errors:n.notifications?.map(e=>({code:e.error_code,level:e.log,text:String(e.message_text||'').replace(/\+?\d{7,}/g,'#').slice(0,400)}))??n}}
 export async function call(q){const u=new URL(q.url),c=u.searchParams.get('c'),text=(x,s=200,t='text/plain')=>new Response(x,{status:s,headers:{'content-type':t+'; charset=utf-8'}});
  try{if(!c){const t=q.headers.get('x-check-token')||'';if(q.method!=='POST'||!/^[0-9a-f-]{36}$/.test(t)||await db('rpc/check_token',{method:'POST',body:{t}})!==true)return text('Not allowed',403);
    const b=await q.json().catch(()=>({}));if(b.last===true)return text(JSON.stringify(await last()));const r=await run({test:b.test===true});console.log(r);return text(r)}
