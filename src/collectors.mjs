@@ -37,7 +37,7 @@ const C={
     detail:async()=>{const d=(await req(`${base}recruitingCEJobRequisitionDetails?expand=all&onlyData=true&finder=ById;Id=%22${enc(x.Id)}%22,siteNumber=${c.site}`)).items?.[0]||{};return [d.ExternalDescriptionStr,d.ExternalQualificationsStr,d.ExternalResponsibilitiesStr].join('\n')}})));
    if(l.length<50)break}return out},
  async eightfold(c){const out=[];
-  for(const q of c.slug==='microsoft.com'?['intern','university graduate']:['intern','graduate','university','2027','software engineer'])for(let s=0;s<(c.slug==='microsoft.com'?30:60);s+=10){await sleep(2000);
+  for(const q of c.slug==='microsoft.com'?['intern','university graduate']:['2027','intern','university'])for(let s=0;s<30;s+=10){await sleep(3000);
    const j=await req(`https://${c.host}/api/pcsx/search?domain=${c.slug}&query=${enc(q)}&location=India&start=${s}`),l=j.data?.positions||[];
    out.push(...l.map(x=>({id:x.id,title:x.name,location:[...(x.locations||[]),...(x.standardizedLocations||[])].join('; ')+((x.standardizedLocations||[]).some(z=>/\bIN$/.test(z))?', India':''),url:`https://${c.host}${x.positionUrl}`,posted:day(x.postedTs*1000),
     detail:async()=>{await sleep(2000);return (await req(`https://${c.host}/api/pcsx/position_details?position_id=${x.id}&domain=${c.slug}&hl=en`)).data?.jobDescription}})));
