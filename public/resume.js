@@ -1,5 +1,10 @@
 // Profile form, resume templates and PDF output. Everything stays in this browser.
-import {SKILLS,findSkills} from './match.js';
+import {SKILLS,findSkills} from './match.js';import {fileFor,saveFile} from './files.js';
+export const online=()=>!!document.querySelector('meta[name=pd-online]');
+// A short mark of the details a resume was made from, so an old one is noticed after an edit.
+export const stamp=p=>{let h=5381;for(const c of JSON.stringify({...p,template:0}))h=(h*33^c.codePointAt(0))>>>0;return h.toString(36)};
+// A saved file is usable if you added it yourself, or if it was made from your present details.
+export const fresh=(k,p)=>{const f=fileFor(k);return !!f&&(!f.made||f.made===stamp(p))};
 export const TEMPLATES={
  jake:{name:'Jake Ryan',by:'"Jake\'s Resume" by Jake Gutierrez, MIT licence',tag:'Best first choice',best:'Software jobs, internships and online applications',good:'Single column and plain, so application systems read it easily. Very widely used for software roles.',care:'Looks the same as many other resumes, so your projects must stand out.',ats:'Low risk'},
  algo:{name:'AlgoUniversity',by:'"AlgoUniversity Student Resume Template" by Naman Jain, CC BY 4.0',tag:'Strong for coders',best:'Students with coding ranks, contests and strong projects',good:'Single column, with CGPA up front and a full section for contests and achievements.',care:'Looks empty if you have no achievements to add.',ats:'Low risk'},
@@ -31,13 +36,16 @@ export function recommend(j,p){
   return{key:'jake',why:code?'This is a coding role on an online portal. This plain single column format is the safest choice.':'This plain single column format is the safest choice for an online portal.'}}
 // Asks the app's own server to fill the original template. The last few results are kept until the page closes.
 const made=new Map();
-export function makeResume(p,key){const id=key+JSON.stringify({...p,template:0}),old=made.get(id);if(old)return old;
-  const w=(async()=>{let r;if(document.querySelector('meta[name=pd-online]'))throw new Error('Resume files are made only in the app on your computer. Open Foothold there to download this one.');try{r=await fetch('api/resume',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({key,profile:p})})}catch{throw new Error('The app is not running, so the resume cannot be made. Start it and try again.')}
+export function makeResume(p,key,step){const id=key+JSON.stringify({...p,template:0}),old=made.get(id);if(old)return old;
+  const w=(async()=>{let r;const file=(p.name.trim().replace(/[^\p{L}\p{N}]+/gu,'_')||'My')+'_Resume';
+    if(online()){if(key==='harvard')throw new Error('Harvard is a Word file, made only in the app on your computer.');const {makePdf}=await import('./maker.js'),m=await makePdf(key,p,step),long=key==='deedy'&&m.pages>1;
+      if(!long)await saveFile(key,new File([m.blob],file+'.pdf',{type:'application/pdf'}),stamp(p),m.pages);return{url:URL.createObjectURL(m.blob),pages:m.pages,word:false,lost:m.lost,tooLong:long,name:file+'.pdf'}}
+    try{r=await fetch('api/resume',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({key,profile:p})})}catch{throw new Error('The app is not running, so the resume cannot be made. Start it and try again.')}
     if(!r.ok)throw new Error((await r.json().catch(()=>({}))).error||'This resume could not be made.');
-    const pages=+r.headers.get('x-pages'),word=key==='harvard';return{url:URL.createObjectURL(await r.blob()),pages,word,lost:decodeURIComponent(r.headers.get('x-lost')||''),tooLong:key==='deedy'&&pages>1,name:(p.name.trim().replace(/[^\p{L}\p{N}]+/gu,'_')||'My')+'_Resume.'+(word?'docx':'pdf')}})();
+    const pages=+r.headers.get('x-pages'),word=key==='harvard';return{url:URL.createObjectURL(await r.blob()),pages,word,lost:decodeURIComponent(r.headers.get('x-lost')||''),tooLong:key==='deedy'&&pages>1,name:file+(word?'.docx':'.pdf')}})();
   made.set(id,w);w.catch(()=>made.delete(id));if(made.size>8){const [k,v]=made.entries().next().value;made.delete(k);v.then(x=>setTimeout(()=>URL.revokeObjectURL(x.url),6e4),()=>{})}return w}
 export function notes(r,key){return[r.tooLong?'Too long for Deedy, which holds only 1 page. Shorten it or use Jake Ryan.':r.word?'Word file. Open it in Word or Google Docs, check it is 1 page, then save it as PDF.':r.pages>1?`This takes ${r.pages} pages. Freshers should aim for 1, so shorten it${key==='deedy'?'':' or try the Deedy template'}.`:'Fits on 1 page.',r.lost&&`These characters cannot be printed and were left out: ${r.lost}`].filter(Boolean).join(' ')}
-export async function downloadResume(el,p,key){const r=await makeResume(p,key);if(r.tooLong)throw new Error(notes(r,key));const a=el('a',{href:r.url,download:r.name});document.body.append(a);a.click();a.remove();return r}
+export async function downloadResume(el,p,key,step){const r=await makeResume(p,key,step);if(r.tooLong)throw new Error(notes(r,key));const a=el('a',{href:r.url,download:r.name});document.body.append(a);a.click();a.remove();return r}
 export const isReady=p=>!!(p.name&&p.email);
 const SAMPLE={name:'Your Name',phone:'+91 00000 00000',email:'you@example.com',linkedin:'linkedin.com/in/you',github:'github.com/you',college:'Your College',collegePlace:'City, India',degree:'B.Tech in Computer Science',years:'2023 - 2027',cgpa:8,skills:['C++','Java','Python','React','Node.js','SQL','AWS','Docker','Git','Data structures and algorithms','OOP','DBMS'],experience:[{role:'Software Intern',org:'Company Name',place:'Bengaluru',dates:'May 2026 - Jul 2026',bullets:'What you built and the tools you used\nThe result it had, with a real number'}],projects:[{name:'Project One',tech:'React, Node.js',dates:'2026',bullets:'What it does and who uses it\nThe hardest problem you solved'},{name:'Project Two',tech:'Python, SQL',dates:'2025',bullets:'What it does\nWhat you improved'}],achievements:'A contest rank or coding rating\nA scholarship or award'};
 export function profileForm(el,get,save,rerender){
@@ -59,7 +67,8 @@ export function profileForm(el,get,save,rerender){
    el('h2',{},'Achievements'),area({'data-k':'achievements',rows:4,placeholder:'Solved 300+ problems on LeetCode'},'Contests, ranks, awards or positions, one per line',p.achievements),
    el('div',{class:'savebar'},el('button',{class:'btn'},'Make my resume'),msg));
   paste.addEventListener('input',e=>e.stopPropagation());return form}
-export function resumeView(el,p,choose){
+export function resumeView(el,p,choose,opt={}){
+  if(online())return phoneView(el,p,choose,opt);
   const ready=isReady(p),key=p.template,T=TEMPLATES[key],word=key==='harvard',src=ready?p:{...normalise({}),...SAMPLE},note=el('p',{class:'sub',role:'status'},'Making your resume...'),t=tips(p);
   const pick=el('div',{class:'temps',role:'group','aria-label':'Choose a template'},...Object.entries(TEMPLATES).map(([k,x])=>el('button',{type:'button',class:'temp','aria-pressed':String(k===key),onclick:()=>choose(k)},el('span',{class:'pill '+(k==='jake'?'good':'')},x.tag),el('b',{},x.name),el('span',{},'Best for: '+x.best+'.'))));
   const holder=el('div',{class:'paper'}),get=el('button',{type:'button',class:'btn',disabled:true,onclick:()=>downloadResume(el,p,key).catch(e=>note.textContent=e.message)},word?'Download Word file':'Download PDF'),open=el('a',{class:'btn quiet',target:'_blank',hidden:true},'Open full size');
@@ -68,3 +77,19 @@ export function resumeView(el,p,choose){
   return[pick,el('div',{class:'about'},el('h2',{},T.name),el('p',{},el('b',{},'Good: '),T.good),el('p',{},el('b',{},'Watch out: '),T.care),el('p',{},el('b',{},'Online application systems: '),T.ats+'.'),el('p',{class:'meta'},'Original template: '+T.by+'. Its fonts, margins and spacing are kept, and your details are filled in.')),
    !ready?el('div',{class:'empty'},el('p',{},'This is a sample. ',el('a',{href:'#profile'},'Add your name and email'),' to make your own.')):t.length?el('div',{class:'empty'},el('b',{},'Make it stronger'),el('ul',{},...t.map(x=>el('li',{},x)))):null,
    el('div',{class:'savebar dl'},get,open,el('a',{class:'btn quiet',href:'#profile'},'Edit details'),note),holder].filter(Boolean)}
+
+// Website and phone: one button makes the PDF in this browser and keeps it for Apply.
+function phoneView(el,p,choose,{start,done}){
+  const key=p.template,T=TEMPLATES[key],word=key==='harvard',ready=isReady(p),t=tips(p),old=fileFor(key),ok=fresh(key,p),note=el('p',{class:'sub',role:'status'}),shown=el('div',{class:'paper'});
+  const pick=el('div',{class:'temps',role:'group','aria-label':'Choose a template'},...Object.entries(TEMPLATES).map(([k,x])=>el('button',{type:'button',class:'temp','aria-pressed':String(k===key),onclick:()=>choose(k)},el('span',{class:'pill '+(k==='jake'?'good':'')},fresh(k,p)?'Ready':x.tag),el('b',{},x.name),el('span',{},'Best for: '+x.best+'.'))));
+  const bar=el('div',{class:'savebar dl'});
+  const show=()=>{const f=fileFor(key);if(!f)return;const wide=navigator.pdfViewerEnabled!==false&&!matchMedia('(max-width:820px)').matches&&/\.pdf$/i.test(f.name);
+    bar.replaceChildren(el('a',{class:'btn',href:f.url,download:f.name},'Download '+(word?'file':'PDF')),wide||!/\.pdf$/i.test(f.name)?'':el('a',{class:'btn quiet',href:f.url,target:'_blank'},'Open'),el('a',{class:'btn quiet',href:'#profile'},'Edit details'));
+    if(wide)shown.replaceChildren(el('iframe',{src:f.url+'#toolbar=0&navpanes=0&view=FitH',title:'Your resume in the '+T.name+' template'}))};
+  const make=async e=>{const b=e?.target||bar.querySelector('button');if(b)b.disabled=true;try{const r=await makeResume(p,key,s=>note.textContent=s);if(r.tooLong){note.textContent=notes(r,key);if(b)b.disabled=false;return}show();note.textContent='Your resume is ready. '+notes(r,key)+' Apply will now download it.';done?.()}catch(x){note.textContent=x.message;if(b)b.disabled=false}};
+  if(ok){show();note.textContent=old.made?'Ready. Apply downloads this file.':'This is the file you added. Apply downloads it.'}
+  else if(word)note.textContent='Harvard is a Word file, made only in the app on your computer. You can add it below.';
+  else if(!ready)bar.append(el('a',{class:'btn',href:'#profile'},'Add your details first'));
+  else{bar.append(el('button',{type:'button',class:'btn',onclick:make},'Make my resume'),el('a',{class:'btn quiet',href:'#profile'},'Edit details'));note.textContent=old?'Your details changed after this resume was made. Make it again.':'Made on this device. Nothing is uploaded.';if(start)queueMicrotask(()=>make())}
+  const shot=!ok&&!word&&el('figure',{class:'shot'},el('img',{src:'samples/'+key+'.png',alt:'Sample resume in the '+T.name+' template',width:612,height:key==='awesome'?862:792,loading:'lazy'}),el('figcaption',{class:'meta'},'Sample with made-up details'));
+  return[pick,el('div',{class:'maker'},el('div',{class:'about'},el('h2',{},T.name),bar,note,el('p',{},el('b',{},'Good: '),T.good),el('p',{},el('b',{},'Watch out: '),T.care),el('p',{},el('b',{},'Online application systems: '),T.ats+'.'),ready&&t.length?el('div',{class:'empty'},el('b',{},'Make it stronger'),el('ul',{},...t.map(x=>el('li',{},x)))):'',el('p',{class:'meta'},'Original template: '+T.by+'. Its fonts, margins and spacing are kept.')),shot||''),shown]}

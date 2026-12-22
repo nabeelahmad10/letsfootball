@@ -9,3 +9,4 @@ CSE and IT internships (January to May 2027) and fresher jobs for the 2027 batch
 - Resume files need two things that are not in this repository: Tectonic in `vendor/tectonic` and Harvard's Word template in `vendor/harvard`. See `vendor/SOURCES.md`.
 - Fresher programmes (TCS NQT, Accenture ASE, Capgemini Exceller and others) are listed in `config/drives.json`. Rows with `source: "watch"` in `config/companies.json` are official pages the checker reads every hour.
 - Phone alerts use the `push` function (`src/push.mjs`). Only the push address from the browser is stored.
+- The website makes the four PDF templates inside the browser (`public/tex`, built by `node tools/webtex.mjs <folder with BusyTeX>`), from the same LaTeX files as the laptop app. The Harvard Word file is made only by the laptop app.
