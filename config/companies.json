@@ -445,9 +445,11 @@
  },
  {
   "name": "Visa",
-  "source": "smartrecruiters",
+  "source": "workday",
   "group": "product",
-  "slug": "Visa"
+  "slug": "visa",
+  "host": "wd5",
+  "site": "Visa"
  },
  {
   "name": "Swiggy",
@@ -593,11 +595,10 @@
  },
  {
   "name": "Accenture",
-  "source": "workday",
   "group": "mass",
-  "slug": "accenture",
-  "host": "wd103",
-  "site": "AccentureCareers"
+  "source": "accenture",
+  "slug": "in",
+  "every": 60
  },
  {
   "name": "PwC (campus)",
@@ -617,43 +618,38 @@
  },
  {
   "name": "Barclays",
-  "source": "workday",
   "group": "finance",
-  "slug": "barclays",
-  "host": "wd3",
-  "site": "External_Career_Site_Barclays"
+  "source": "sitemap",
+  "slug": "search.jobs.barclays",
+  "every": 60
  },
  {
   "name": "Wells Fargo",
-  "source": "workday",
   "group": "finance",
+  "source": "wells",
   "slug": "wf",
-  "host": "wd1",
-  "site": "WellsFargoJobs"
+  "every": 180
  },
  {
   "name": "Morgan Stanley",
-  "source": "workday",
   "group": "finance",
-  "slug": "ms",
-  "host": "wd5",
-  "site": "External"
+  "source": "eightfold",
+  "slug": "morganstanley.com",
+  "host": "morganstanley.eightfold.ai",
+  "every": 90
  },
  {
   "name": "Citi",
-  "source": "workday",
   "group": "finance",
-  "slug": "citi",
-  "host": "wd5",
-  "site": "2"
+  "source": "sitemap",
+  "slug": "jobs.citi.com",
+  "every": 60
  },
  {
   "name": "Deutsche Bank",
-  "source": "workday",
   "group": "finance",
-  "slug": "db",
-  "host": "wd3",
-  "site": "DBWebsite"
+  "source": "deutsche",
+  "slug": "db"
  },
  {
   "name": "NatWest Group",
@@ -665,35 +661,32 @@
  },
  {
   "name": "BlackRock",
-  "source": "workday",
   "group": "finance",
-  "slug": "blackrock",
-  "host": "wd1",
-  "site": "BlackRock_Professional"
+  "source": "sitemap",
+  "slug": "careers.blackrock.com",
+  "every": 60
  },
  {
   "name": "State Street",
-  "source": "workday",
   "group": "finance",
-  "slug": "statestreet",
-  "host": "wd1",
-  "site": "Global"
+  "source": "phenom",
+  "slug": "careers.statestreet.com/global/en",
+  "every": 120
  },
  {
   "name": "Mastercard",
-  "source": "workday",
   "group": "finance",
-  "slug": "mastercard",
-  "host": "wd1",
-  "site": "CorporateCareers"
+  "source": "phenom",
+  "slug": "careers.mastercard.com/us/en",
+  "every": 120
  },
  {
   "name": "PayPal",
-  "source": "workday",
   "group": "finance",
-  "slug": "paypal",
-  "host": "wd1",
-  "site": "jobs"
+  "source": "eightfold",
+  "slug": "paypal.com",
+  "host": "paypal.eightfold.ai",
+  "every": 90
  },
  {
   "name": "FactSet",
@@ -713,11 +706,11 @@
  },
  {
   "name": "MSCI",
-  "source": "workday",
   "group": "finance",
-  "slug": "msci",
-  "host": "wd5",
-  "site": "External"
+  "source": "sitemap",
+  "slug": "careers.msci.com",
+  "form": "msci",
+  "every": 60
  },
  {
   "name": "Morningstar",
@@ -761,27 +754,18 @@
  },
  {
   "name": "NVIDIA",
-  "source": "workday",
   "group": "product",
-  "slug": "nvidia",
-  "host": "wd5",
-  "site": "NVIDIAExternalCareerSite"
+  "source": "eightfold",
+  "slug": "nvidia.com",
+  "host": "jobs.nvidia.com",
+  "every": 90
  },
  {
   "name": "Adobe",
-  "source": "workday",
   "group": "product",
-  "slug": "adobe",
-  "host": "wd5",
-  "site": "external_experienced"
- },
- {
-  "name": "Adobe University",
-  "source": "workday",
-  "group": "product",
-  "slug": "adobe",
-  "host": "wd5",
-  "site": "external_university"
+  "source": "phenom",
+  "slug": "careers.adobe.com/us/en",
+  "every": 120
  },
  {
   "name": "Walmart Global Tech",
@@ -809,19 +793,18 @@
  },
  {
   "name": "HP",
-  "source": "workday",
   "group": "product",
-  "slug": "hp",
-  "host": "wd5",
-  "site": "ExternalCareerSite"
+  "source": "eightfold",
+  "slug": "hp.com",
+  "host": "apply.hp.com",
+  "every": 90
  },
  {
   "name": "HPE",
-  "source": "workday",
   "group": "product",
-  "slug": "hpe",
-  "host": "wd5",
-  "site": "Jobsathpe"
+  "source": "phenom",
+  "slug": "careers.hpe.com/us/en",
+  "every": 120
  },
  {
   "name": "Intel",
@@ -833,11 +816,11 @@
  },
  {
   "name": "Micron",
-  "source": "workday",
   "group": "product",
-  "slug": "micron",
-  "host": "wd1",
-  "site": "External"
+  "source": "eightfold",
+  "slug": "micron.com",
+  "host": "careers.micron.com",
+  "every": 90
  },
  {
   "name": "Samsung",
@@ -889,19 +872,20 @@
  },
  {
   "name": "Expedia",
-  "source": "workday",
   "group": "product",
-  "slug": "expedia",
-  "host": "wd108",
-  "site": "search"
+  "source": "sitemap",
+  "slug": "careers.expediagroup.com",
+  "map": "https://careers.expediagroup.com/jobs-sitemap.xml",
+  "form": "expedia",
+  "pace": 10000,
+  "every": 60
  },
  {
   "name": "Cisco",
-  "source": "workday",
   "group": "product",
-  "slug": "cisco",
-  "host": "wd5",
-  "site": "Cisco_Careers"
+  "source": "phenom",
+  "slug": "careers.cisco.com/global/en",
+  "every": 120
  },
  {
   "name": "Autodesk",
@@ -937,19 +921,17 @@
  },
  {
   "name": "Applied Materials",
-  "source": "workday",
   "group": "product",
-  "slug": "amat",
-  "host": "wd1",
-  "site": "External"
+  "source": "sitemap",
+  "slug": "jobs.appliedmaterials.com",
+  "every": 60
  },
  {
   "name": "Philips",
-  "source": "workday",
   "group": "product",
-  "slug": "philips",
-  "host": "wd3",
-  "site": "jobs-and-careers"
+  "source": "phenom",
+  "slug": "www.careers.philips.com/global/en",
+  "every": 120
  },
  {
   "name": "Thomson Reuters",
@@ -961,11 +943,12 @@
  },
  {
   "name": "Equinix",
-  "source": "workday",
   "group": "product",
-  "slug": "equinix",
-  "host": "wd1",
-  "site": "External"
+  "source": "sitemap",
+  "slug": "careers.equinix.com",
+  "map": "https://careers.equinix.com/sitemap-cdf8df9e-en.xml",
+  "form": "title-first",
+  "every": 120
  },
  {
   "name": "Motorola Solutions",

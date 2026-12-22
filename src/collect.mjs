@@ -15,14 +15,14 @@ async function go({log=()=>{},only,skip=new Set()}={}){
   for(const j of Object.values(jobs))if(!j.skills){const d=cache[j.src]?.details?.[j.id.slice(j.src.length+1)]?.d;if(d){j.skills=findSkills(j.title+'\n'+d);j.cgpa=findCgpa(d)}}
   const COOL=2*36e5,since=t=>t?Date.now()-Date.parse(t):Infinity;
   const persist=()=>{save('jobs.json',jobs);save('health.json',health);save('skipped.json',skipped);save('closed.json',tidy(closed,jobs));save('cache.json',cache)};
-  async function one(c){const k=key(c);if(skip.has(k)||health[k]?.v===2&&since(health[k].lastOk)<20*6e4)return;if(c.source!=='workday'&&since(health[k]?.limitedAt)<COOL)return;
+  async function one(c){const k=key(c);if(skip.has(k)||health[k]?.v===2&&since(health[k].lastOk)<(c.every?c.every*.9:20)*6e4)return;if(c.source!=='workday'&&since(health[k]?.limitedAt)<COOL)return;
     if(await checkOne(c,{jobs,closed,skipped,health:health[k]??={},cache:cache[k]??={}},{log})==='limited')return'limited'}
   const q=companies.filter(c=>c.source!=='workday');
   const fast=Promise.all(Array.from({length:6},async()=>{while(q.length)await one(q.shift())}));
   // Workday: oldest first, stop as soon as it asks us to slow down, continue next round.
-  const slow=(async()=>{if(companies.some(c=>c.source==='workday'&&since(health[key(c)]?.limitedAt)<COOL)){log('Workday is cooling down');return}
+  const slow=(async()=>{const cold=new Set(companies.filter(c=>c.source==='workday'&&since(health[key(c)]?.limitedAt)<COOL).map(c=>c.host));
     const w=companies.filter(c=>c.source==='workday'&&!skip.has(key(c))).sort((a,b)=>(health[key(a)]?.lastTry||'').localeCompare(health[key(b)]?.lastTry||''));
-    let lim=0;for(const c of w){const last=health[key(c)]?.lastOk;if(last&&Date.now()-Date.parse(last)<2.5*36e5)continue;const r=await one(c);if(r==='limited'){persist();if(++lim>=2){log('Workday asked us to slow down; continuing next round');break}await sleep(20000)}persist()}
+    for(const c of w){if(cold.has(c.host))continue;const last=health[key(c)]?.lastOk;if(last&&Date.now()-Date.parse(last)<2.5*36e5)continue;const r=await one(c);if(r==='limited'){cold.add(c.host);log('Workday '+c.host+' asked us to slow down')}persist()}
     for(const c of w)health[key(c)]??={name:c.name,source:c.source,group:c.group,ok:null,error:'waiting for its turn'}})();
   await fast;persist();log('-- fast sources done');await slow;persist();
   return {jobs:Object.keys(jobs).length};

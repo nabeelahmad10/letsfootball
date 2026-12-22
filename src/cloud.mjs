@@ -7,13 +7,13 @@ function db(path,{method='GET',body,prefer}={}){const k=env('SUPABASE_SERVICE_RO
 const b64=a=>{let s='';for(let i=0;i<a.length;i+=32768)s+=String.fromCharCode(...a.subarray(i,i+32768));return btoa(s)};
 export const pack=async o=>b64(new Uint8Array(await new Response(new Blob([JSON.stringify(o)]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer()));
 export const unpack=async s=>s?JSON.parse(await new Response(new Blob([Uint8Array.from(atob(s),c=>c.charCodeAt(0))]).stream().pipeThrough(new DecompressionStream('gzip'))).text()):{};
-export const wait=(r,c,h)=>r==='limited'?120:c.source==='workday'?(h.partial?20:150):h.partial?10:30;
+export const wait=(r,c,h)=>r==='limited'?120:c.source==='workday'?(h.partial?60:180):h.partial?15:c.every||30;
 async function work(kind){const row=(await db('rpc/claim_feed',{method:'POST',body:{kind}}))?.[0];if(!row)return'nothing due';
   const c=row.company,s={jobs:row.jobs,closed:row.closed,skipped:row.skipped,health:row.health,cache:await unpack(row.cache)};
   const r=await checkOne(c,s,{until:Date.now()+95e3,log:console.log});
   await db('feed?key=eq.'+encodeURIComponent(row.key),{method:'PATCH',body:{jobs:s.jobs,closed:tidy(s.closed,s.jobs),skipped:s.skipped,health:s.health,cache:Object.keys(s.cache).length?await pack(s.cache):null,next_at:new Date(Date.now()+wait(r,c,s.health)*MIN).toISOString()}});
-  // Workday counts requests per visitor across companies, so one "slow down" pauses them all.
-  if(r==='limited'&&c.source==='workday')await db('feed?source=eq.workday&next_at=lt.'+encodeURIComponent(new Date(Date.now()+120*MIN).toISOString()),{method:'PATCH',body:{next_at:new Date(Date.now()+120*MIN).toISOString()}});
+  // Workday counts requests on each of its servers, so one "slow down" pauses every company on that server.
+  if(r==='limited'&&c.source==='workday')await db('feed?source=eq.workday&company->>host=eq.'+encodeURIComponent(c.host)+'&next_at=lt.'+encodeURIComponent(new Date(Date.now()+120*MIN).toISOString()),{method:'PATCH',body:{next_at:new Date(Date.now()+120*MIN).toISOString()}});
   return row.key+' '+r}
 async function sync(){const keep=companies.map(key),have=await db('feed?select=key');
   await db('feed?on_conflict=key',{method:'POST',prefer:'resolution=merge-duplicates',body:companies.map(c=>({key:key(c),source:c.source,company:c}))});

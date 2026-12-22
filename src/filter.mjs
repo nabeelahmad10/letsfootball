@@ -5,7 +5,7 @@ const INDIA=/\bindia\b|bengaluru|bangalore|hyderabad|\bpune\b|gurgaon|gurugram|n
 export const inIndia=l=>INDIA.test(l||'');
 const SENIOR=/\b(senior|sr|snr|lead|leader|manager|mgr|staff|principal|director|architect|head|vp|vice president|avp|president|chief|expert|experienced|specialist ii+|ii|iii|iv|l[3-9]|sde[- ]?[2-9]|[2-9]\+? ?(yrs|years))\b|\bengineer[- ]?[2-9]\b/i;
 const INTERN=/\bintern(ship)?s?\b|\bco-?op\b|\bapprentice(ship)?\b|industrial trainee/i;
-const FRESH=/\bfreshers?\b|\b(new|recent|college|university|fresh)[- ]?(grad|graduate|hire)s?\b|\bgraduates?\b|\bcampus\b|\bearly[- ]careers?\b|\bentry[- ]level\b|\btrainee\b|\bjunior\b|\b(engineer|developer|analyst|scientist|sde|sde-)\s?-?(i|1)\b|\bsde[- ]?(i|1)\b|\bget\b|\buniversity\b|\b2027\b|\bassociate (software|engineer|developer|data)/i;
+const FRESH=/\bfreshers?\b|\b(new|recent|college|university|fresh)[- ]?(grad|graduate|hire)s?\b|\bgraduates?\b|\bcampus\b|\bearly[- ]careers?\b|\bentry[- ]level\b|\btrainee\b|\bjunior\b|\b(engineer|developer|analyst|scientist|sde)[\s-]*(i|1)\b|\bsde[- ]?(i|1)\b|\bget\b|\buniversity\b|\b2027\b|\bassociate (software|engineer|developer|data)/i;
 const TECH=/software|\bsde\b|\bswe\b|developer|programmer|full[- ]?stack|back[- ]?end|front[- ]?end|\bweb\b|android|\bios\b|mobile app|devops|\bsre\b|site reliability|cloud|cyber|security|data (scien|engineer|analy|platform)|analytics|machine learning|deep learning|\bml\b|\bai\b|\bnlp\b|artificial intelligence|\bllm|computer|technolog|\btech\b|information system|\bit\b|network|firmware|embedded|\bqa\b|\bsdet\b|test(ing)? engineer|quality engineer|quant|algorithm|database|\bsql\b|java\b|python|\.net|systems? engineer|platform|infrastructure|application|product engineer|forward deployed|\bengineer(ing)?\b|research(er)? intern|digital|automation|\bcompiler|\bvlsi|\basic\b|silicon|\bsap\b/i;
 const NONTECH=/\b(sales|marketing|hr|human resources?|recruit\w*|talent|legal|counsel|account(ing|ant|s)?|audit|tax|payroll|civil|mechanical|chemical|electrical|manufactur\w*|supply chain|procurement|logistics|warehouse|content|copywrit\w*|graphic|video|social media|customer (success|service)|business development|clinical|pharma\w*|nurs\w*|finance (?!tech)|financial analyst|ca article|facilit\w*|safety|brand|events?|communications|voice process|bpo|patent|data cent(?:er|re) security|secretary|executive assistant|collections|field engineer)\b/i;
 const BANKPROG=/analyst|summer|program(me)?|graduate|intern|associate/i;
@@ -34,7 +34,7 @@ export function classify(j){
   const title=norm(j.title),d=j.description||'',text=title+'\n'+d,no=r=>({ok:false,reason:r});
   if(!inIndia(j.location))return no('outside India');
   const tg=titleGate(title);if(tg)return no(tg);
-  if(/\bph\.?d\b|postdoc|post-doc/i.test(title))return no('PhD role');
+  if(/\bph\.?\s?d\b|postdoc|post-doc/i.test(title))return no('PhD role');
   const nont=NONTECH.test(title),strongTech=/software|developer|data (scien|engineer)|machine learning|\bai\b|\bml\b|cyber|cloud|\bsde\b/i.test(title);
   if(/\bdata operations\b|\bdata associate\b|data cent(er|re) security/i.test(title)||(nont&&!strongTech))return no('not CSE/IT');
   const cseDesc=/computer science|information technology|computer engineering|\bCSE\b|software (engineering|development)|B\.?\s?Tech|programming/i.test(d);
@@ -56,6 +56,7 @@ export function classify(j){
     if(!janMay){notes.push('Internship dates not stated');level='check'}
   }
   if(/\bHW\b|hardware|\bvlsi\b|\basic\b|silicon/i.test(title)){notes.push('Hardware role: check CSE/IT eligibility');level='check'}
+  if(text.split(/\n|\.\s/).some(l=>/\(master'?s\)|(graduat\w*|completing|pursuing)[^\n]{0,90}\bmaster['’]?s\b/i.test(l)&&!/bachelor|\bb\.?\s?(tech|e|sc)\b|undergraduate/i.test(l))){notes.push("Asks for a Master's degree");level='check'}
   if(age>150){notes.push('Old listing, may be filled');level='check'}
   return {ok:true,type:intern?'internship':'fresher',level,batches:b,notes};
 }

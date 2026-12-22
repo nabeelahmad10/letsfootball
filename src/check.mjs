@@ -5,7 +5,7 @@ export const key=c=>c.source+':'+c.slug+(c.source==='workday'?':'+c.site:'');
 export function close(closed,j,now){closed[j.id]={id:j.id,company:j.company,title:j.title,type:j.type,location:j.location,url:j.url,firstSeen:j.firstSeen,closedAt:now}}
 export const tidy=(closed,jobs,now=Date.now())=>{for(const k in closed)if(jobs[k]||now-Date.parse(closed[k].closedAt)>60*864e5)delete closed[k];return closed};
 export async function checkOne(c,{jobs,closed,skipped,health:h,cache},{log=()=>{},until,get=collect}={}){
-  const k=key(c),now=new Date().toISOString();Object.assign(h,{key:k,name:c.name,source:c.source,group:c.group,lastTry:now});
+  const k=key(c),now=new Date().toISOString();Object.assign(h,{key:k,name:c.name,source:c.source,group:c.group,every:c.every,lastTry:now});
   try{const list=await get(c,cache,until);const seen=new Set(),drop=[],listed=new Set(list.map(j=>k+':'+j.id)),before=Object.values(jobs).filter(j=>j.src===k);let india=0,match=0;
     for(const j of list){if(!inIndia(j.location))continue;india++;const r=classify(j),id=k+':'+j.id;
       if(!r.ok){if(!titleGate(j.title)&&/intern|trainee|graduate|fresher|2027|junior|associate|\b(i|1)\b|analyst/i.test(j.title))drop.push({title:j.title,url:j.url,reason:r.reason});continue}

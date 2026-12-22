@@ -7,7 +7,7 @@ let lastRun=null,lastLocal=0,remote=null;
 const FEED=process.env.FEED_URL??JSON.parse(fs.readFileSync(path.join(root,'config/feed.json'))).url,at=h=>Date.parse(h?.lastOk)||0;
 async function refresh(){try{if(FEED){const r=await fetch(FEED,{signal:AbortSignal.timeout(2e4),cache:'no-store'});const d=r.ok&&await r.json();if(d&&Array.isArray(d.jobs)&&Array.isArray(d.health))remote=d}}catch{}
   if(Date.now()-lastLocal<EVERY-6e4||isRunning())return;lastLocal=Date.now();
-  const skip=new Set((remote?.health||[]).filter(h=>Date.now()-at(h)<(h.source==='workday'?6:1.5)*36e5).map(h=>h.key));
+  const skip=new Set((remote?.health||[]).filter(h=>Date.now()-at(h)<(h.source==='workday'?6:h.every?h.every/60+1:1.5)*36e5).map(h=>h.key));
   await run({log:s=>console.log(s),skip}).then(()=>lastRun=new Date().toISOString()).catch(e=>console.error('collect failed',e))}
 // Makes the resume file. Details are used for this one file and never saved. Only this app's own page may ask.
 async function resume(q,s){const fail=(c,m)=>{s.statusCode=c;s.setHeader('content-type',T['.json']);s.end(JSON.stringify({error:m}))};
