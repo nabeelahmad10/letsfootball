@@ -965,5 +965,117 @@
   "slug": "ptc",
   "host": "wd1",
   "site": "PTC"
+ },
+ {
+  "name": "Cognizant",
+  "source": "sitemap",
+  "group": "mass",
+  "slug": "careers.cognizant.com",
+  "form": "cognizant",
+  "every": 180
+ },
+ {
+  "name": "HCLTech",
+  "source": "sitemap",
+  "group": "mass",
+  "slug": "careers.hcltech.com",
+  "form": "sf",
+  "every": 60
+ },
+ {
+  "name": "Wipro",
+  "source": "sitemap",
+  "group": "mass",
+  "slug": "careers.wipro.com",
+  "form": "sf",
+  "every": 60
+ },
+ {
+  "name": "Hexaware",
+  "source": "oracle",
+  "group": "mass",
+  "slug": "hexaware",
+  "host": "fa-etqo-saasfaprod1.fa.ocs.oraclecloud.com",
+  "site": "CX_1"
+ },
+ {
+  "name": "KPMG India",
+  "source": "oracle",
+  "group": "mass",
+  "slug": "kpmg",
+  "host": "ejgk.fa.em2.oraclecloud.com",
+  "site": "CX_1"
+ },
+ {
+  "name": "TCS NQT page",
+  "source": "watch",
+  "group": "mass",
+  "slug": "tcs",
+  "url": "https://www.tcs.com/careers/india/tcs-all-india-nqt-hiring",
+  "every": 60
+ },
+ {
+  "name": "Accenture fresher page",
+  "source": "watch",
+  "group": "mass",
+  "slug": "accenture",
+  "url": "https://www.accenture.com/in-en/careers/life-at-accenture/entry-level",
+  "every": 60
+ },
+ {
+  "name": "Capgemini Exceller page",
+  "source": "watch",
+  "group": "mass",
+  "slug": "capgemini",
+  "url": "https://www.capgemini.com/in-en/careers/career-paths/students-and-graduates/technical-graduates/",
+  "every": 60
+ },
+ {
+  "name": "HCLTech fresher page",
+  "source": "watch",
+  "group": "mass",
+  "slug": "hcltech",
+  "url": "https://freshers.hcltech.com/",
+  "every": 60
+ },
+ {
+  "name": "Wipro early careers page",
+  "source": "watch",
+  "group": "mass",
+  "slug": "wipro",
+  "url": "https://careers.wipro.com/content/Early-Careers/?locale=en_US",
+  "every": 60
+ },
+ {
+  "name": "Infosys graduates page",
+  "source": "watch",
+  "group": "mass",
+  "slug": "infosys",
+  "url": "https://www.infosys.com/careers/graduates.html",
+  "every": 60
+ },
+ {
+  "name": "LTM careers page",
+  "source": "watch",
+  "group": "mass",
+  "slug": "ltm",
+  "url": "https://www.ltm.com/careers",
+  "every": 60
+ },
+ {
+  "name": "Tech Mahindra jobs page",
+  "source": "watch",
+  "group": "mass",
+  "slug": "techm",
+  "url": "https://careers.techmahindra.com/CurrentOpportunity.aspx",
+  "every": 60
+ },
+ {
+  "name": "ZS jobs page",
+  "source": "watch",
+  "group": "mass",
+  "slug": "zs",
+  "url": "https://jobs.zs.com/",
+  "every": 60
  }
 ]

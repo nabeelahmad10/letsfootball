@@ -5,7 +5,7 @@ const INDIA=/\bindia\b|bengaluru|bangalore|hyderabad|\bpune\b|gurgaon|gurugram|n
 export const inIndia=l=>INDIA.test(l||'');
 const SENIOR=/\b(senior|sr|snr|lead|leader|manager|mgr|staff|principal|director|architect|head|vp|vice president|avp|president|chief|expert|experienced|specialist ii+|ii|iii|iv|l[3-9]|sde[- ]?[2-9]|[2-9]\+? ?(yrs|years))\b|\bengineer[- ]?[2-9]\b/i;
 const INTERN=/\bintern(ship)?s?\b|\bco-?op\b|\bapprentice(ship)?\b|industrial trainee/i;
-const FRESH=/\bfreshers?\b|\b(new|recent|college|university|fresh)[- ]?(grad|graduate|hire)s?\b|\bgraduates?\b|\bcampus\b|\bearly[- ]careers?\b|\bentry[- ]level\b|\btrainee\b|\bjunior\b|\b(engineer|developer|analyst|scientist|sde)[\s-]*(i|1)\b|\bsde[- ]?(i|1)\b|\bget\b|\buniversity\b|\b2027\b|\bassociate (software|engineer|developer|data)/i;
+const FRESH=/\bfreshers?\b|\b(new|recent|college|university|fresh)[- ]?(grad|graduate|hire)s?\b|\bgraduates?\b|\bcampus\b|\bearly[- ]careers?\b|\bentry[- ]level\b|\btrainee\b|\bjunior\b|\b(engineer|developer|analyst|scientist|sde)[\s-]*(i|1)\b|\bsde[- ]?(i|1)\b|\bget\b|\buniversity\b|\b2027\b|\bassociate (software|engineer|developer|data)|\belite\b|\bturbo\b|\bgenc\b|\bexceller\b|\bninja\b/i;
 const TECH=/software|\bsde\b|\bswe\b|developer|programmer|full[- ]?stack|back[- ]?end|front[- ]?end|\bweb\b|android|\bios\b|mobile app|devops|\bsre\b|site reliability|cloud|cyber|security|data (scien|engineer|analy|platform)|analytics|machine learning|deep learning|\bml\b|\bai\b|\bnlp\b|artificial intelligence|\bllm|computer|technolog|\btech\b|information system|\bit\b|network|firmware|embedded|\bqa\b|\bsdet\b|test(ing)? engineer|quality engineer|quant|algorithm|database|\bsql\b|java\b|python|\.net|systems? engineer|platform|infrastructure|application|product engineer|forward deployed|\bengineer(ing)?\b|research(er)? intern|digital|automation|\bcompiler|\bvlsi|\basic\b|silicon|\bsap\b/i;
 const NONTECH=/\b(sales|marketing|hr|human resources?|recruit\w*|talent|legal|counsel|account(ing|ant|s)?|audit|tax|payroll|civil|mechanical|chemical|electrical|manufactur\w*|supply chain|procurement|logistics|warehouse|content|copywrit\w*|graphic|video|social media|customer (success|service)|business development|clinical|pharma\w*|nurs\w*|finance (?!tech)|financial analyst|ca article|facilit\w*|safety|brand|events?|communications|voice process|bpo|patent|data cent(?:er|re) security|secretary|executive assistant|collections|field engineer)\b/i;
 const BANKPROG=/analyst|summer|program(me)?|graduate|intern|associate/i;
@@ -39,16 +39,19 @@ export function classify(j){
   if(/\bdata operations\b|\bdata associate\b|data cent(er|re) security/i.test(title)||(nont&&!strongTech))return no('not CSE/IT');
   const cseDesc=/computer science|information technology|computer engineering|\bCSE\b|software (engineering|development)|B\.?\s?Tech|programming/i.test(d);
   const tech=TECH.test(title)||(j.group==='finance'&&BANKPROG.test(title)&&cseDesc)||(cseDesc&&(INTERN.test(title)||FRESH.test(title)));
-  if(!tech)return no('not CSE/IT');
+  // IT service companies hire freshers through general programmes whose titles do not name a branch.
+  const programme=!tech&&j.group==='mass'&&/graduate (engineer|trainee|program)|engineer trainee|\bcampus\b|\belite\b|\bturbo\b|\bgenc\b|\bexceller\b/i.test(title);
+  if(!tech&&!programme)return no('not CSE/IT');
+  const named=title.match(/\b20(2\d)\b/g)||[];if(named.length&&!named.some(y=>+y>=BATCH))return no('for batch '+named.join(', '));
   const b=batches(text),intern=INTERN.test(title)||j.internHint===true,yrs=j.minExp??minYears(d);
   if(b.length&&!b.includes(BATCH))return no('for batch '+b.join(', '));
   const fresh=!intern&&(FRESH.test(title)||b.includes(BATCH)||j.freshHint===true||yrs===0||/\bfreshers?\b|recent graduate|new graduate|no (prior |work )?experience (is )?(required|needed)/i.test(d));
   if(!intern&&!fresh)return no('needs experience or level not stated');
   if(yrs>=1&&!b.includes(BATCH)&&!intern)return no(`needs ${yrs}+ years`);
-  const notes=[];const age=j.posted?(Date.now()-Date.parse(j.posted))/864e5:null;
+  const notes=programme?['Branch not stated']:[];const age=j.posted?(Date.now()-Date.parse(j.posted))/864e5:null;
   if(age>365)return no('listing is over a year old');
   let level=b.includes(BATCH)?'confirmed':'check';
-  if(!b.length)notes.push('Batch not stated');
+  if(!b.length)notes.push(named.includes(String(BATCH))?'Title says 2027':'Batch not stated');if(programme)level='check';
   if(intern){
     const janMay=/\b(jan(uary)?|feb(ruary)?|spring|winter)\b[^.\n]{0,30}2027|2027[^.\n]{0,15}\b(jan(uary)?|spring|winter)\b|six[- ]month|\b6[- ]?months?\b|semester (long )?intern/i.test(text);
     const other=/\b(summer|fall|autumn)\b[^.\n]{0,12}20(26|27|28)|20(26|27|28)[^.\n]{0,12}\b(summer|fall|autumn)\b|\b(may|june|july)\b[^.\n]{0,12}2027[^.\n]{0,20}(start|to |-)/i.test(text)||/\bsummer\b/i.test(title);

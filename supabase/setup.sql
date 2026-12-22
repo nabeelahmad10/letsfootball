@@ -45,3 +45,12 @@ select cron.schedule('check-fast','* * * * *',$$select private.ping('{"kind":"fa
 select cron.schedule('check-workday','*/4 * * * *',$$select private.ping('{"kind":"workday"}')$$);
 select cron.schedule('sync-companies','23 21 * * *',$$select private.ping('{"sync":true}')$$);
 select cron.schedule('clean-logs','41 21 * * *',$$delete from cron.job_run_details where end_time < now() - interval '2 days'$$);
+
+-- Phone alerts. Only the push address a browser gives is stored.
+create table public.push(endpoint text primary key check (length(endpoint) < 1000), fails int not null default 0, created_at timestamptz not null default now());
+create table public.push_state(id boolean primary key default true check (id), jwk jsonb, pub text, pending boolean not null default false, sent_at timestamptz);
+alter table public.push enable row level security;
+alter table public.push_state enable row level security;
+revoke all on public.push, public.push_state from public, anon, authenticated;
+grant select, insert, update, delete on public.push, public.push_state to service_role;
+select cron.schedule('send-alerts','*/5 * * * *',$$select private.ping('{"notify":true}') where exists(select 1 from public.push_state where pending)$$);

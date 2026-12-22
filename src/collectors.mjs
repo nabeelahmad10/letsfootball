@@ -22,6 +22,10 @@ const slug=s=>{try{s=decodeURIComponent(s)}catch{}return s.replace(/-+/g,' ').tr
 export function posting(h){for(let i=0;(i=h.indexOf('application/ld+json',i))>=0;){const a=h.indexOf('>',i)+1,b=h.indexOf('</script>',a);i=b<0?h.length:b;try{const j=JSON.parse(h.slice(a,b)),p=(j['@graph']||[j].flat()).find(x=>x?.['@type']==='JobPosting');if(p)return p}catch{}}return null}
 const place=p=>[p.jobLocation].flat().filter(Boolean).map(l=>{const a=l.address||{},c=a.addressCountry?.name||a.addressCountry;return[a.addressLocality,/^(in|ind|india)$/i.test(c||'')?'India':c].filter(Boolean).join(', ')}).join('; ');
 const readPosting=async(url,j)=>{const p=posting(await req(url,{text:true}));if(!p)throw new Error('no job details on the page');j.title=strip(p.title)||j.title;j.location=place(p)||j.location;j.posted=day(p.datePosted);j.deadline=day(p.validThrough);if(/intern/i.test([p.employmentType].flat().join()))j.internHint=true;return p.description};
+// Job pages made by SAP SuccessFactors show the place as a label followed by its value.
+const readSF=async(u,j)=>{const h=await req(u,{text:true}),i=h.indexOf('itemprop="description"'),t=strip(h.replace(/<(script|style)[\s\S]*?<\/\1>/g,'')),after=l=>t.match(new RegExp('(?:^|\\n)\\s*'+l+'\\s*:?\\s*\\n?\\s*([A-Z][^\\n]{1,60})'))?.[1]?.trim();
+  // The menus also list countries, so the place is read only from the job's own header, just above the Apply button.
+  if(j.where){const m=t.match(/\n([A-Z][^\n]{2,40})\nApply now\nJob Description\n[^\n]+\n([^\n]{2,60})/);if(!m)throw new Error('place not found');j.location=(/,/.test(m[2])?m[2]+', ':'')+m[1].trim()}j.posted=day((after('(?:Posting Start Date|Posted Date|Date Posted|Date)')||'')+' UTC');if(i<0)throw new Error('no job details on the page');return h.slice(h.indexOf('>',i)+1,i+15000).split('#body.unify')[0]};
 // Reads one JSON object that starts at the first { after the given name.
 export function embedded(h,name){const i=h.indexOf('"'+name+'"');if(i<0)return null;let k=h.indexOf('{',i),d=0,s=false,e=k;for(;e<h.length;e++){const c=h[e];if(s){if(c==='\\')e++;else if(c==='"')s=false}else if(c==='"')s=true;else if(c==='{')d++;else if(c==='}'&&!--d)break}return JSON.parse(h.slice(k,e+1))}
 // Every collector returns {jobs,total}. Jobs lacking a description carry detail(), called only for plausible titles.
@@ -73,6 +77,11 @@ const C={
   if(!seen)throw new Error('page opened but no job list found');return out},
  // Company sites that publish a sitemap of their open jobs. jobs/ pages carry the full details.
  async sitemap(c){const x=await req(c.map||`https://${c.slug}/sitemap.xml`,{text:true}),out=[];
+  if(c.form==='sf'){for(const m of x.matchAll(/<loc>\s*([^<\s]+)/g)){const u=m[1].replace(/&amp;/g,'&'),p=u.match(/\/job\/([^/]+)\/(\d+)\/?$/);if(!p||!ENTRY.test(slug(p[1])))continue;
+    const g=p[1].match(/^([A-Za-z]+)-(.+)-([A-Z]{3})(?:-[\w-]*)?$/);if(g&&g[3]!=='IND'&&g[3]!=='DPO')continue;
+    out.push({id:p[2],title:slug(g?g[2]:p[1]),location:g?slug(g[1])+', India':'',where:!g,url:u,posted:null,detail:o=>readSF(u,o)})}return out}
+  // Cognizant's job pages refuse automatic visits, so only its published list of titles is used. Its India site also lists some jobs abroad.
+  if(c.form==='cognizant'){for(const m of x.matchAll(/<loc>\s*(https:\/\/careers\.cognizant\.com\/india-en\/jobs\/(\w+)\/([^<\s/]+)\/?)/g)){const t=slug(m[3]);if(ENTRY.test(t)&&!/trizetto|hybrid|speaker/i.test(t))out.push({id:m[2],title:t,location:'Listed on its India site, country not confirmed',url:m[1],posted:null,detailFailed:true})}return out}
   for(const m of x.matchAll(/<loc>\s*([^<\s]+)/g)){const u=m[1].replace(/&amp;/g,'&').replace(/^http:/,'https:'),p=new URL(u).pathname.split('/').filter(Boolean),i=p.indexOf('job');if(i<0||p.length<i+2)continue;
    const j=c.form==='title-first'?{title:slug(p[i-1]||''),location:'',where:true}:c.form==='expedia'?{title:slug(p[i+1]),location:slug(p[i+2]||'')}:c.form==='msci'?{title:slug(p[i+3]||''),location:slug(p[i+2]||'')}:{title:slug(p[i+2]||''),location:slug(p[i+1])};
    out.push({...j,id:p.at(-1),url:u,posted:null,detail:o=>readPosting(u,o)})}
@@ -114,6 +123,7 @@ const C={
     detail:async o2=>{await sleep(3000);const i=(await req(api+x.externalPath)).jobPostingInfo;o2.posted=day(i.startDate);o2.deadline=day(i.endDate);return i.jobDescription}})));
    if((j.jobPostings||[]).length<20||o+20>=(j.total||1e9))break}return out},
 };
+const ENTRY=/trainee|graduate|fresher|\bintern(ship)?\b|\bcampus\b(?! network)|2027|\bjunior\b|apprentice|\belite\b|\bturbo\b|\bgenc\b|entry level|associate software|project engineer/i;
 const ACC=['Artificial Intelligence (AI) & Data Science','Software Engineering','Technology','Technology Platforms','Engineering & Manufacturing'];
 const FIRST=/intern|graduate|grad\b|trainee|2027|campus|fresher|junior|early career|\bi\b|\b1\b|associate|analyst/i,CAP={sitemap:40,phenom:40,workday:15};
 // until: stop reading descriptions at this time. The rest are read on the next check.

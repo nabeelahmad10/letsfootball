@@ -1,10 +1,88 @@
-{"checkedOn":"2026-12-22","drives":[
-{"company":"TCS","program":"NQT / Entry level","status":"not-announced","note":"No off-campus NQT hiring drive for the 2027 batch was reported as of 18 Dec 2026. The paid TCS iON NQT is a separate test.","official":"https://www.tcs.com/careers/india/entry-level","source":"https://careersat.tech/hiring-drives/tcs-nqt"},
-{"company":"Infosys","program":"Systems Engineer","status":"unclear","note":"A 2027-batch form was reported live on 14 Dec 2026, but it is labelled as campus registration. Ask your placement cell before relying on it.","official":"https://career.infosys.com","source":"https://careersat.tech/hiring-drives/infosys-systems-engineer"},
-{"company":"Cognizant","program":"GenC / GenC Next / GenC Pro","status":"unclear","note":"Reports conflict: one says 2027 registration closed on 27 Nov 2026, others said 9 Dec. Check the official site for a new cycle.","official":"https://careers.cognizant.com/india-en/","source":"https://careersat.tech/hiring-drives/cognizant-genc"},
-{"company":"Capgemini","program":"Analyst / fresher hiring","status":"not-announced","note":"No 2027 batch drive was reported on its careers page as of 9 Dec 2026.","official":"https://www.capgemini.com/in-en/careers/","source":"https://studojo.com/blog/off-campus-drive-2027-batch"},
-{"company":"Wipro","program":"Elite NTH","status":"not-announced","note":"No 2027 drive was reported as of 2 Dec 2026.","official":"https://careers.wipro.com/","source":"https://studojo.com/blog/off-campus-drive-2027-batch"},
-{"company":"Accenture","program":"ASE / fresher hiring","status":"unknown","note":"2027 status not checked yet. Its job feed is also in the automatic checks.","official":"https://www.accenture.com/in-en/careers"},
-{"company":"HCLTech","program":"Fresher hiring","status":"unknown","note":"2027 status not checked yet.","official":"https://www.hcltech.com/careers"},
-{"company":"LTIMindtree","program":"Fresher hiring","status":"unknown","note":"2027 status not checked yet.","official":"https://www.ltimindtree.com/careers/"},
-{"company":"Tech Mahindra","program":"Fresher hiring","status":"unknown","note":"2027 status not checked yet.","official":"https://careers.techmahindra.com/"}]}
+{
+ "checkedOn": "2026-12-22",
+ "drives": [
+  {
+   "company": "Capgemini",
+   "program": "Exceller: Analyst and Software Engineer",
+   "watch": "capgemini",
+   "status": "college",
+   "note": "Several job sites report a 2027 drive on Superset that closes 26 Dec 2026, 11:59 AM, with pay from 5.75 to 13 LPA. Capgemini itself says to apply through your college placement team. Ask them today, and check Superset if your college uses it.",
+   "official": "https://www.capgemini.com/in-en/careers/career-paths/students-and-graduates/technical-graduates/",
+   "source": "https://findwhereyougrow.com/jobs/capgemini-software-engineer-capgemini-exceller-2026-27"
+  },
+  {
+   "company": "Accenture",
+   "program": "ASE and AASE: Associate and Advanced Associate Software Engineer",
+   "watch": "accenture",
+   "status": "closed",
+   "note": "Its page says graduate applications are closed for now. Accenture allows only one active application at a time in India. Its 0 to 2 year openings are also checked automatically.",
+   "official": "https://www.accenture.com/in-en/careers/life-at-accenture/entry-level"
+  },
+  {
+   "company": "TCS",
+   "program": "NQT: Ninja, Digital and Prime",
+   "watch": "tcs",
+   "status": "not-announced",
+   "note": "The official page is still for the 2024 to 2026 batches. One test decides between Ninja, Digital and Prime. The paid TCS iON NQT is a separate test.",
+   "official": "https://www.tcs.com/careers/india/tcs-all-india-nqt-hiring"
+  },
+  {
+   "company": "Infosys",
+   "program": "System Engineer Trainee, Digital Specialist Engineer and Specialist Programmer",
+   "watch": "infosys",
+   "status": "unclear",
+   "note": "A 2027 form was reported on 14 Dec 2026, but it was labelled as campus registration. Ask your placement cell before relying on it.",
+   "official": "https://career.infosys.com/joblist",
+   "source": "https://careersat.tech/hiring-drives/infosys-systems-engineer"
+  },
+  {
+   "company": "Cognizant",
+   "program": "GenC, GenC Next and GenC Pro",
+   "status": "unclear",
+   "note": "Reports conflict: one says 2027 registration closed on 27 Nov 2026, others said 9 Dec. Its published job titles are checked automatically, but its pages must be opened by hand.",
+   "official": "https://careers.cognizant.com/india-en/",
+   "source": "https://careersat.tech/hiring-drives/cognizant-genc"
+  },
+  {
+   "company": "LTM (LTIMindtree)",
+   "program": "GET: Graduate Engineer Trainee",
+   "watch": "ltm",
+   "status": "college",
+   "note": "A 2027 drive at about 4.05 LPA was reported through colleges, which had to send student lists by 24 September. LTM emails the registration link. Ask your placement cell if your name was sent.",
+   "official": "https://www.ltm.com/careers",
+   "source": "https://tech6sense.com/jobs/ltm-hiring-2027-graduate-engineer-trainee"
+  },
+  {
+   "company": "Wipro",
+   "program": "Elite and Turbo",
+   "watch": "wipro",
+   "status": "not-announced",
+   "note": "No open 2027 registration was found. Wipro's own job list is checked automatically.",
+   "official": "https://careers.wipro.com/content/Early-Careers/?locale=en_US"
+  },
+  {
+   "company": "HCLTech",
+   "program": "Graduate Engineer Trainee",
+   "watch": "hcltech",
+   "status": "unclear",
+   "note": "HCLTech has its own fresher site and says students of any college can apply. The page does not say which batch is open, so sign in there to check.",
+   "official": "https://freshers.hcltech.com/"
+  },
+  {
+   "company": "ZS",
+   "program": "BTSA and DAA: Business Technology Solutions and Decision Analytics Associate",
+   "watch": "zs",
+   "status": "unknown",
+   "note": "ZS hires for these mostly through colleges. No 2027 date in India could be confirmed. Its job site was under maintenance when we checked.",
+   "official": "https://jobs.zs.com/"
+  },
+  {
+   "company": "Tech Mahindra",
+   "program": "Fresher hiring",
+   "watch": "techm",
+   "status": "unknown",
+   "note": "No official 2027 notice was found.",
+   "official": "https://careers.techmahindra.com/CurrentOpportunity.aspx"
+  }
+ ]
+}

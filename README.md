@@ -7,3 +7,5 @@ CSE and IT internships (January to May 2027) and fresher jobs for the 2027 batch
 - Run `node server.mjs` (Node 22 or newer) for the full app at http://localhost:4270, including resume files.
 - Profile, resume and tracker details stay in your browser. They are never uploaded.
 - Resume files need two things that are not in this repository: Tectonic in `vendor/tectonic` and Harvard's Word template in `vendor/harvard`. See `vendor/SOURCES.md`.
+- Fresher programmes (TCS NQT, Accenture ASE, Capgemini Exceller and others) are listed in `config/drives.json`. Rows with `source: "watch"` in `config/companies.json` are official pages the checker reads every hour.
+- Phone alerts use the `push` function (`src/push.mjs`). Only the push address from the browser is stored.
