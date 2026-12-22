@@ -25,6 +25,9 @@ export async function check(q){if(q.method!=='POST')return json({error:'Not allo
   const t=q.headers.get('x-check-token')||'';if(!/^[0-9a-f-]{36}$/.test(t)||await db('rpc/check_token',{method:'POST',body:{t}})!==true)return json({error:'Not allowed'},403);
   const b=await q.json().catch(()=>({})),job=b.sync?sync():b.notify?send():work(b.kind==='workday'?'workday':'fast');
   if(b.wait)return json({result:await job});globalThis.EdgeRuntime.waitUntil(job.catch(e=>console.error(e.message)));return json({started:true})}
+// Asked for when someone opens or refreshes the app. The database decides which companies are due, so refreshing often cannot overload a site.
+export async function refresh(q){const cors={'access-control-allow-origin':'*'};if(q.method==='OPTIONS')return new Response(null,{headers:cors});if(q.method!=='POST')return json({error:'Not allowed'},405,cors);
+  try{return json({checking:await db('rpc/refresh_due',{method:'POST',body:{}})},200,cors)}catch(e){console.error(e.message);return json({error:'Could not start a check.'},500,cors)}}
 export async function jobs(q){const cors={'access-control-allow-origin':'*'};if(q.method==='OPTIONS')return new Response(null,{headers:cors});if(q.method!=='GET')return json({error:'Not allowed'},405,cors);
   try{const rows=await db('feed?select=key,company,jobs,health,skipped,closed'),out={jobs:[],health:[],skipped:{},closed:{},drives,checking:false};
     for(const r of rows){out.jobs.push(...Object.values(r.jobs));out.health.push(r.health.lastTry?r.health:{key:r.key,name:r.company.name,source:r.company.source,group:r.company.group,ok:null,error:'waiting for its turn'});for(const [k,l] of Object.entries(r.skipped))out.skipped[k]=l.filter(x=>x.reason!=='not CSE/IT');Object.assign(out.closed,r.closed)}

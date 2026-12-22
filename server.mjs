@@ -20,7 +20,10 @@ const HOSTS=[`localhost:${PORT}`,`127.0.0.1:${PORT}`],txt=v=>typeof v==='string'
 const row=o=>Object.fromEntries(Object.entries(o&&typeof o==='object'?o:{}).map(([k,v])=>[k,txt(v)]));
 const clean=p=>({...row(Object.fromEntries(['name','email','phone','city','linkedin','github','coding','site','college','collegePlace','degree','years','cgpa','school','class12','class10','other','achievements'].map(k=>[k,p[k]]))),skills:(Array.isArray(p.skills)?p.skills:[]).filter(x=>typeof x==='string').slice(0,200),experience:(Array.isArray(p.experience)?p.experience:[]).slice(0,20).map(row),projects:(Array.isArray(p.projects)?p.projects:[]).slice(0,20).map(row)});
 http.createServer((q,s)=>{
-  const u=new URL(q.url,'http://x');s.setHeader('x-content-type-options','nosniff');s.setHeader('content-security-policy',"default-src 'self'; img-src 'self' data:; style-src 'self'; frame-src blob:; frame-ancestors 'none'");
+  const u=new URL(q.url,'http://x');
+  if(u.pathname==='/api/refresh'){const ok=q.method==='POST'&&HOSTS.includes(q.headers.host)&&q.headers.origin==='http://'+q.headers.host;s.setHeader('content-type',T['.json']);if(!ok){s.statusCode=403;return s.end('{}')}
+    return void fetch(FEED.replace(/jobs$/,'refresh'),{method:'POST',signal:AbortSignal.timeout(15000)}).then(r=>r.json()).catch(()=>({checking:0})).then(r=>{setTimeout(()=>refresh().catch(()=>{}),15000);s.end(JSON.stringify(r))})}
+  s.setHeader('x-content-type-options','nosniff');s.setHeader('content-security-policy',"default-src 'self'; img-src 'self' data:; style-src 'self'; frame-src blob:; frame-ancestors 'none'");
   if(u.pathname==='/api/data'){s.setHeader('content-type',T['.json']);s.setHeader('cache-control','no-store');
     return s.end(JSON.stringify({...merge(load(),remote),drives:JSON.parse(fs.readFileSync(path.join(root,'config/drives.json'))),checking:isRunning(),lastRun}))}
   if(u.pathname==='/api/resume'&&q.method==='POST')return resume(q,s);

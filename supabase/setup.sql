@@ -54,3 +54,36 @@ alter table public.push_state enable row level security;
 revoke all on public.push, public.push_state from public, anon, authenticated;
 grant select, insert, update, delete on public.push, public.push_state to service_role;
 select cron.schedule('send-alerts','*/5 * * * *',$$select private.ping('{"notify":true}') where exists(select 1 from public.push_state where pending)$$);
+
+-- Refresh from the app. Takes up to 12 companies, longest unchecked first, at most once a minute for everyone together.
+-- A company is due only after its own gap: 10 minutes, or a third of its normal gap. Workday and Eightfold sites limit visitors,
+-- so at most one of them is added, only after an hour, and never while it has asked us to slow down.
+create table public.refresh_state(id boolean primary key default true check (id), at timestamptz not null default '2000-01-01');
+insert into public.refresh_state default values;
+alter table public.refresh_state enable row level security;
+revoke all on public.refresh_state from public, anon, authenticated;
+create function public.refresh_due() returns int language plpgsql security definer set search_path = '' as $$
+declare fast int; slow int;
+begin
+  update public.refresh_state set at = now() where at < now() - interval '1 minute';
+  if not found then return 0; end if;
+  with due as (select f.key from public.feed f where f.source not in ('workday','eightfold')
+      and coalesce((f.health->>'lastTry')::timestamptz, '2000-01-01') < now() - make_interval(mins => greatest(10, coalesce((f.company->>'every')::int, 30) / 3))
+      and (f.health->>'limitedAt' is null or (f.health->>'limitedAt')::timestamptz < now() - interval '2 hours')
+      and (f.next_at <= now() or f.next_at > now() + interval '10 minutes')
+    order by f.health->>'lastTry' nulls first limit 12)
+  update public.feed f set next_at = now() - interval '1 day' from due where f.key = due.key;
+  get diagnostics fast = row_count;
+  with due as (select f.key from public.feed f where f.source in ('workday','eightfold')
+      and coalesce((f.health->>'lastTry')::timestamptz, '2000-01-01') < now() - interval '1 hour'
+      and not exists (select 1 from public.feed g where g.source = f.source and g.company->>'host' = f.company->>'host' and (g.health->>'limitedAt')::timestamptz > now() - interval '2 hours')
+      and (f.next_at <= now() or f.next_at > now() + interval '10 minutes')
+    order by f.health->>'lastTry' nulls first limit 1)
+  update public.feed f set next_at = now() - interval '1 day' from due where f.key = due.key;
+  get diagnostics slow = row_count;
+  perform private.ping('{"kind":"fast"}') from generate_series(1, fast);
+  perform private.ping('{"kind":"workday"}') from generate_series(1, slow);
+  return fast + slow;
+end $$;
+revoke all on function public.refresh_due() from public, anon, authenticated;
+grant execute on function public.refresh_due() to service_role;
