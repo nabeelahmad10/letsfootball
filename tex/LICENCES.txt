@@ -1,0 +1,6 @@
+The resume maker in this folder is built from free software. Source code for each part:
+- BusyTeX (build scripts MIT): https://github.com/busytex/busytex , build 4499aa69fd3cf77ad86a47287d9a5193cf5ad993
+  It contains XeTeX (MIT/X11), xdvipdfmx (GPL-2.0-or-later) and Kpathsea (LGPL-2.1-or-later), all from TeX Live: https://tug.org/texlive/
+- LaTeX and packages (mostly LPPL): https://ctan.org
+- Fonts: Latin Modern (GUST licence), Computer Modern (OFL), Font Awesome 5 Free (OFL), Roboto (Apache-2.0), Source Sans Pro (OFL), Lato (OFL), Raleway (OFL)
+- Resume templates: Jake Gutierrez (MIT), Naman Jain (CC BY 4.0, filled with your details), Claud D. Park (LPPL-1.3c), Debarghya Das (Apache-2.0)
