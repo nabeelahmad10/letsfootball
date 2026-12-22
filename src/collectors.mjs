@@ -73,12 +73,13 @@ const C={
     detail:async o2=>{await sleep(3000);const i=(await req(api+x.externalPath)).jobPostingInfo;o2.posted=day(i.startDate);o2.deadline=day(i.endDate);return i.jobDescription}})));
    if((j.jobPostings||[]).length<20||o+20>=(j.total||1e9))break}return out},
 };
-export async function collect(c,cache={}){
+// until: stop reading descriptions at this time. The rest are read on the next check.
+export async function collect(c,cache={},until=Infinity){
   const raw=uniq((await C[c.source](c,cache)).filter(j=>j.id&&j.title&&/^https:\/\//.test(j.url||'')));
   if(!raw.length)throw new Error('returned no jobs, needs a different source');
   cache.details??={};const keep={};
   const need=raw.filter(j=>j.detail&&inIndia(j.location)&&!titleGate(j.title));
-  const one=async j=>{const k=j.id;let v=cache.details[k];if(!v){try{const d=cut(await j.detail(j));v=cache.details[k]={d,posted:j.posted,deadline:j.deadline}}catch(e){if(e instanceof RateLimited)throw e;j.detailFailed=true;return}}
+  const one=async j=>{const k=j.id;let v=cache.details[k];if(!v){if(Date.now()>until){j.detailFailed=true;return}try{const d=cut(await j.detail(j));v=cache.details[k]={d,posted:j.posted,deadline:j.deadline}}catch(e){if(e instanceof RateLimited)throw e;j.detailFailed=true;return}}
    keep[k]=v;j.description=v.d;j.posted??=v.posted;j.deadline??=v.deadline};
   if(c.source==='workday'){for(const j of need)await one(j)}else for(let i=0;i<need.length;i+=5)await Promise.all(need.slice(i,i+5).map(one));
   cache.details=keep;

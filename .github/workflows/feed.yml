@@ -1,10 +1,7 @@
 name: Check jobs
+# Supabase does the regular checking (see supabase/). This stays as a spare that only runs by hand.
 on:
-  schedule:
-    - cron: '7,37 * * * *'
   workflow_dispatch:
-  push:
-    branches: [main]
 permissions:
   contents: write
 concurrency:

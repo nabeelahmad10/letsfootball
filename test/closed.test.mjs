@@ -1,4 +1,9 @@
-import test from 'node:test';import assert from 'node:assert/strict';import {close,tidy} from '../src/collect.mjs';
+import test from 'node:test';import assert from 'node:assert/strict';import {close,tidy,checkOne} from '../src/check.mjs';import {pack,unpack,wait} from '../src/cloud.mjs';import {companies} from '../src/cloud-config.mjs';import fs from 'node:fs';
 const j={id:'a:1',company:'A',title:'Intern',firstSeen:'2026-12-01T00:00:00Z'};
 test('a closed job is remembered, then forgotten after 60 days',()=>{const c={};close(c,j,'2026-12-20T00:00:00Z');assert.equal(tidy(c,{},Date.parse('2026-12-25'))['a:1'].title,'Intern');assert.deepEqual(tidy(c,{},Date.parse('2027-03-01')),{})});
 test('a job that comes back is not shown as closed',()=>{const c={};close(c,j,'2026-12-20T00:00:00Z');assert.deepEqual(tidy(c,{'a:1':j},Date.parse('2026-12-21')),{})});
+test('a listed job that vanishes becomes closed; a failed check closes nothing',async()=>{const c={source:'lever',slug:'x',name:'X',group:'startup'},s={jobs:{},closed:{},skipped:{},health:{},cache:{}},J={id:1,title:'Software Engineer Intern 2027',company:'X',location:'Bengaluru, India',url:'https://x.co/1',description:'Internship January 2027 to May 2027. 2027 batch. Computer science.'},O={id:2,title:'Cook',company:'X',location:'Pune, India',url:'https://x.co/2'};
+  assert.equal(await checkOne(c,s,{get:async()=>[J,O]}),'ok');assert.equal(Object.keys(s.jobs).length,1);assert.equal(await checkOne(c,s,{get:async()=>{throw new Error('down')}}),'fail');assert.equal(Object.keys(s.jobs).length,1);
+  await checkOne(c,s,{get:async()=>[O]});assert.equal(Object.keys(s.jobs).length,0);assert.equal(Object.keys(s.closed).length,1)});
+test('saved descriptions survive packing',async()=>{const o={details:{a:{d:'₹ नमस्ते '.repeat(9000)}}};assert.deepEqual(await unpack(await pack(o)),o);assert.deepEqual(await unpack(null),{})});
+test('online company list matches the config',()=>assert.deepEqual(companies,JSON.parse(fs.readFileSync(new URL('../config/companies.json',import.meta.url)))));
