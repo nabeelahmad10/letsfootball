@@ -31,4 +31,4 @@ http.createServer((q,s)=>{
   let f;try{f=path.join(pub,decodeURIComponent(u.pathname==='/'?'/index.html':u.pathname))}catch{s.statusCode=400;return s.end()}
   if(!f.startsWith(pub+path.sep)||!fs.existsSync(f)||!fs.statSync(f).isFile()){s.statusCode=404;return s.end('Not found')}
   s.setHeader('content-type',T[path.extname(f)]||'application/octet-stream');s.setHeader('cache-control','no-cache');fs.createReadStream(f).pipe(s);
-}).listen(PORT,'127.0.0.1',()=>{console.log(`Placement Desk: http://localhost:${PORT}`);if(!process.env.NO_COLLECT){refresh();setInterval(refresh,10*60e3)}});
+}).listen(PORT,'127.0.0.1',()=>{console.log(`Foothold: http://localhost:${PORT}`);if(!process.env.NO_COLLECT){refresh();setInterval(refresh,10*60e3)}});

@@ -1,4 +1,4 @@
-# Placement Desk
+# Foothold
 
 CSE and IT internships (January to May 2027) and fresher jobs for the 2027 batch in India, read from company career sites.
 

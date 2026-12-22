@@ -28,7 +28,7 @@ $$ select exists(select 1 from private.token k where k.t = check_token.t) $$;
 create function public.claim_feed(kind text) returns setof public.feed language sql security invoker set search_path = '' as $$
   update public.feed f set next_at = now() + interval '10 minutes'
   where f.key = (select d.key from public.feed d where d.next_at <= now() and (d.source in ('workday','eightfold')) = (kind = 'workday')
-                 order by d.next_at limit 1 for update skip locked)
+                 order by d.next_at, d.health->>'lastTry' nulls first limit 1 for update skip locked)
   returning f.* $$;
 
 revoke all on function public.check_token(uuid), public.claim_feed(text) from public, anon, authenticated;

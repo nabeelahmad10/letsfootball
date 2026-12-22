@@ -32,7 +32,7 @@ export function recommend(j,p){
 // Asks the app's own server to fill the original template. The last few results are kept until the page closes.
 const made=new Map();
 export function makeResume(p,key){const id=key+JSON.stringify({...p,template:0}),old=made.get(id);if(old)return old;
-  const w=(async()=>{let r;if(document.querySelector('meta[name=pd-online]'))throw new Error('Resume files are made only in the app on your computer. Open Placement Desk there to download this one.');try{r=await fetch('api/resume',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({key,profile:p})})}catch{throw new Error('The app is not running, so the resume cannot be made. Start it and try again.')}
+  const w=(async()=>{let r;if(document.querySelector('meta[name=pd-online]'))throw new Error('Resume files are made only in the app on your computer. Open Foothold there to download this one.');try{r=await fetch('api/resume',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({key,profile:p})})}catch{throw new Error('The app is not running, so the resume cannot be made. Start it and try again.')}
     if(!r.ok)throw new Error((await r.json().catch(()=>({}))).error||'This resume could not be made.');
     const pages=+r.headers.get('x-pages'),word=key==='harvard';return{url:URL.createObjectURL(await r.blob()),pages,word,lost:decodeURIComponent(r.headers.get('x-lost')||''),tooLong:key==='deedy'&&pages>1,name:(p.name.trim().replace(/[^\p{L}\p{N}]+/gu,'_')||'My')+'_Resume.'+(word?'docx':'pdf')}})();
   made.set(id,w);w.catch(()=>made.delete(id));if(made.size>8){const [k,v]=made.entries().next().value;made.delete(k);v.then(x=>setTimeout(()=>URL.revokeObjectURL(x.url),6e4),()=>{})}return w}
